@@ -15,7 +15,7 @@ Los datos de la pantalla de la bici se pierden al apagarla. Las apps generalista
 - Registrar una sesión en menos de 30 segundos.
 - Ver la racha actual y la mejor racha en la pantalla principal.
 - Entender cada parámetro de la bici desde la propia app.
-- Servir como pieza de portafolio: código limpio y arquitectura clara (sin tests por ahora).
+- Servir como pieza de portafolio: código limpio y arquitectura clara, con tests de aceptación por spec escritos antes del código.
 
 ## 2. Decisiones
 

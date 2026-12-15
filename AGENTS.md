@@ -11,6 +11,7 @@ flutter pub get
 dart run build_runner build   # tras cambiar tablas de drift o clases @freezed
 dart format .
 flutter analyze
+flutter test                  # todos; o flutter test test/acceptance/NNN-nombre/
 flutter run
 ```
 
@@ -23,16 +24,16 @@ flutter run
 - La fila de drift es `SessionRow`; el modelo de dominio es `Session`.
 
 ## Forma de trabajar
-- **Spec-Driven Development** (skill `sdd`, comandos `/sdd-*`): spec → clarificación → plan → tareas → implementación (una tarea cada vez) → validación. No se pasa de fase sin aprobación. Las correcciones sin cambio de comportamiento se hacen directamente.
+- **Spec-Driven Development** (skill `sdd`, comandos `/sdd-*`): spec → clarificación → plan → tareas → tests de aceptación (`/sdd-tests`, subagente `qa-aceptacion`) → implementación (una tarea cada vez, tests primero) → validación (`/sdd-validate`, subagente `validador`). **El autor solo aprueba la spec**; lo demás sigue sin parar salvo las excepciones de la skill `sdd`. Al final, informe de validación y pruebas manuales del autor. Las correcciones sin cambio de comportamiento se hacen directamente.
 - Al terminar: resumen breve, cómo probarlo y decisiones que deba revisar el autor.
 
 ## Límites
 - **Siempre:** respetar las capas; `getIt` solo en `config/` y en el router; el repositorio devuelve `Future<Result<T>>` (sin streams ni `watch()`); las vistas se recargan tras cada acción.
-- **Pregunta antes:** añadir dependencias, cambiar la arquitectura, modificar tablas de drift, crear tests.
-- **Nunca:** editar `*.g.dart` ni `*.freezed.dart` a mano, añadir backend o HTTP, permitir fechas pasadas, hacer commits sin que se pida.
+- **Pregunta antes:** añadir dependencias, cambiar la arquitectura, modificar tablas de drift, cambiar un test de aceptación ya escrito, desviarte del plan.
+- **Nunca:** tocar `test/acceptance/` si no eres el rol QA (subagente `qa-aceptacion`), editar `*.g.dart` ni `*.freezed.dart` a mano, añadir backend o HTTP, permitir fechas pasadas, hacer commits sin que se pida.
 
 ## Verificación
-- `dart format .` sin cambios y `flutter analyze` sin errores ni avisos; si cambian tablas, migración + `build_runner`; si cambia una clase `@freezed`, `build_runner`.
+- `dart format .` sin cambios, `flutter analyze` sin errores ni avisos y `flutter test` en verde; si cambian tablas, migración + `build_runner`; si cambia una clase `@freezed`, `build_runner`.
 - Recorrido manual en un emulador, simulador o dispositivo (Android o iOS) con `flutter run`.
 
 ## Memoria

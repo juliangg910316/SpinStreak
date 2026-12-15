@@ -33,7 +33,7 @@ paths:
 - **Features**: una carpeta por pantalla/flujo de la especificación (`home`, `session_form`, `history`, `calendar`, `records`).
 - **Imports**: relativos dentro de `lib/`; `package:spin_streak/...` en `test/`.
 - **Código generado**: `*.g.dart` junto a su origen, generado con `dart run build_runner build`; excluido del análisis.
-- **Tests** (cuando existan): `test/` replica la ruta de `lib/` (`test/domain/streak_calculator_test.dart`).
+- **Tests**: los unitarios y de widget replican la ruta de `lib/` (`test/domain/streak_calculator_test.dart`); los de aceptación van en `test/acceptance/NNN-nombre/` (ver `testing-standards.md`).
 
 ## Ejemplos cortos
 
