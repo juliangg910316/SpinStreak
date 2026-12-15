@@ -388,7 +388,7 @@ Future<Result<void>> deleteSession(int id);
 
 ### ui
 
-Rutas (`lib/routing/route_names.dart`): `RouteNames.sessionForm` (argumento opcional `Session`, devuelve `ResultadoFormulario`) y `RouteNames.history` (sin argumentos). Si se montan fuera del router, el test crea el `BlocProvider` a mano como lo hace `AppRouter`.
+Rutas (`lib/routing/route_names.dart`): `RouteNames.sessionForm` (argumento opcional `Session`, devuelve `ResultadoFormulario`) y `RouteNames.history` (sin argumentos). Si se montan fuera del router, el test crea el `BlocProvider` a mano como lo hace `AppRouter`, y la ruta del formulario debe ser `MaterialPageRoute<ResultadoFormulario>` (no `<Object?>`): `editarSesion` y el inicio hacen `pushNamed<ResultadoFormulario>`.
 
 ```dart
 // lib/ui/session_form/view_model/session_form_cubit.dart
