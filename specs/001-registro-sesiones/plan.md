@@ -268,3 +268,222 @@ migration = MigrationStrategy(
   11. Borrar todas → mensaje de historial vacío (RF-12).
   12. Fechas y números con coma decimal y en español (RC-3).
 - **Fallo de guardado (RC-1)**: se revisa en el código que todas las ramas `Error` del Cubit conservan `entrada`. No es fácil provocarlo en un dispositivo real.
+
+## 10. Interfaces para los tests
+
+Firmas públicas que **ya existen en el código** (añadidas el 2026-12-15 para los tests retroactivos). Solo firmas y contratos observables, sin la lógica. Las interfaces de UI (formulario, selector de tiempo, ayuda ⓘ, historial) están al final de esta sección, en "UI".
+
+### domain
+```dart
+// lib/domain/models/session.dart (freezed)
+const factory Session({
+  required int id,
+  required DateTime fecha,   // instante del registro (reloj del repositorio)
+  required DateTime dia,     // día local del registro, sin hora (00:00 local)
+  required Duration tiempo,
+  required double distancia, // km
+  required int calorias,     // kcal
+  required double odometro,  // km
+  int? velocidadMax,         // km/h
+  int? pulsoMax,             // ppm
+  String? nota,
+});
+double get velocidadMedia;   // distancia / tiempo en horas, km/h (0 si tiempo es 0)
+
+// lib/domain/models/session_data.dart (freezed): datos validados, sin id ni fecha
+const factory SessionData({
+  required Duration tiempo,
+  required double distancia,
+  required int calorias,
+  required double odometro,
+  int? velocidadMax,
+  int? pulsoMax,
+  String? nota,
+});
+
+// lib/domain/models/entrada_sesion.dart (freezed): lo que escribe el usuario
+const factory EntradaSesion({
+  Duration tiempo = Duration.zero,  // elegido con el selector
+  String distancia = '',
+  String calorias = '',
+  String odometro = '',
+  String velocidadMax = '',
+  String pulsoMax = '',
+  String nota = '',
+});
+
+// lib/domain/session_validator.dart
+enum CampoSesion { tiempo, distancia, calorias, odometro, velocidadMax, pulsoMax } // la nota no se valida
+
+abstract final class LimitesTiempo {
+  static const minimo = Duration(seconds: 1);
+  static const maximo = Duration(hours: 5);
+}
+
+sealed class ErrorCampo {                       // unión freezed
+  const factory ErrorCampo.falta() = Falta;                       // RF-3
+  const factory ErrorCampo.noNumerico() = NoNumerico;             // RF-4, RF-7
+  const factory ErrorCampo.fueraDeRango({
+    required num min,
+    required num max,
+    bool minExclusivo = false,                  // true en distancia ("más de 0")
+  }) = FueraDeRango;                            // RF-4; en tiempo, min y max en segundos (1 y 18000)
+  const factory ErrorCampo.demasiadosDecimales({required int max}) = DemasiadosDecimales; // RF-4; max 0 = entero
+}
+
+sealed class ResultadoValidacion {              // unión freezed
+  const factory ResultadoValidacion.valida(SessionData datos) = Valida;
+  const factory ResultadoValidacion.invalida(Map<CampoSesion, ErrorCampo> errores) = Invalida;
+}
+
+/// Función pura. Devuelve todos los errores a la vez (un error por campo).
+/// Recorta espacios; opcionales vacíos → null; nota vacía → null.
+ResultadoValidacion validarSesion(EntradaSesion entrada);
+
+// lib/domain/models/dia_historial.dart (freezed)
+const factory DiaHistorial({
+  required DateTime dia,
+  required List<Session> sesiones,  // de la más reciente a la más antigua
+  required double distanciaTotal,
+  required Duration tiempoTotal,
+  required int caloriasTotal,
+});
+int get numSesiones;
+
+// lib/domain/session_history.dart
+/// Agrupa por `dia`, del día más reciente al más antiguo; dentro de cada día,
+/// por `fecha` descendente y, a igual `fecha`, mayor `id` primero.
+List<DiaHistorial> agruparPorDia(List<Session> sesiones);
+```
+
+Parámetros de `ErrorCampo.fueraDeRango` por campo: tiempo `min: 1, max: 18000`; distancia `min: 0, max: 200, minExclusivo: true`; calorías `min: 0, max: 5000`; odómetro `min: 0, max: 999999`; velocidad máxima `min: 1, max: 100`; pulso máximo `min: 40, max: 240`. `demasiadosDecimales(max:)`: 2 en distancia y odómetro; 0 en calorías, velocidad y pulso.
+
+### utils
+```dart
+// lib/utils/result.dart
+sealed class Result<T>;            // Result.ok(T value) / Result.error(Exception error)
+final class Ok<T> extends Result<T> { final T value; }
+final class Error<T> extends Result<T> { final Exception error; }
+```
+
+### data
+```dart
+// lib/data/services/database/app_database.dart
+AppDatabase([QueryExecutor? executor]); // en tests: AppDatabase(NativeDatabase.memory())
+Future<void> close();
+int get schemaVersion;                  // 2
+
+// lib/data/repositories/session_repository.dart
+SessionRepository({required AppDatabase database, DateTime Function() now = DateTime.now});
+// addSession toma fecha = now() y dia = día local de now() (RF-1).
+// Para tener sesiones de días anteriores en un test: reloj mutable que se cambia entre altas.
+Future<Result<List<Session>>> getSessions();      // fecha desc; a igual fecha, id desc
+Future<Result<List<DateTime>>> getTrainedDays();  // días distintos con sesión (sin hora)
+Future<Result<void>> addSession(SessionData datos);
+Future<Result<void>> updateSession(int id, SessionData datos); // no cambia fecha ni dia (RF-2, RF-14)
+Future<Result<void>> deleteSession(int id);
+```
+- El `id` de una sesión nueva se obtiene con `getSessions()` (no lo devuelve `addSession`).
+- Abrir dos `AppDatabase` en el mismo test provoca un aviso de drift; los tests de la 002 lo silencian con `driftRuntimeOptions.dontWarnAboutMultipleDatabases = true`.
+
+### ui
+
+Rutas (`lib/routing/route_names.dart`): `RouteNames.sessionForm` (argumento opcional `Session`, devuelve `ResultadoFormulario`) y `RouteNames.history` (sin argumentos). Si se montan fuera del router, el test crea el `BlocProvider` a mano como lo hace `AppRouter`.
+
+```dart
+// lib/ui/session_form/view_model/session_form_cubit.dart
+SessionFormCubit({required SessionRepository sessionRepository, Session? original});
+// original == null → modo nuevo; con sesión → modo edición (entrada precargada)
+void cambiarCampo(CampoSesion campo, String texto); // borra el error de ese campo
+void cambiarTiempo(Duration tiempo);
+void cambiarNota(String nota);
+Future<void> guardar();  // validarSesion → guardada/actualizada, o errores, o status error
+Future<void> borrar();   // solo en modo edición → borrada, o status error
+
+// lib/ui/session_form/view_model/session_form_state.dart (freezed)
+// Aquí están también ResultadoFormulario y los enums de abajo.
+enum ModoFormulario { nuevo, edicion }
+enum SessionFormStatus { editando, guardando, guardada, actualizada, borrada, error }
+enum OperacionFallida { guardar, borrar }
+const factory SessionFormState({
+  ModoFormulario modo = ModoFormulario.nuevo,
+  Session? original,
+  EntradaSesion entrada = const EntradaSesion(),
+  EntradaSesion entradaInicial = const EntradaSesion(),
+  Map<CampoSesion, ErrorCampo> errores = const {},
+  SessionFormStatus status = SessionFormStatus.editando,
+  OperacionFallida? fallo,          // solo con status == error
+  List<TipoRecord> recordsBatidos = const [], // spec 004; vacío al editar
+});
+const factory ResultadoFormulario({     // valor con el que se cierra el formulario
+  required SessionFormStatus status,
+  List<TipoRecord> recordsBatidos = const [],
+});                                     // TipoRecord: lib/domain/models/record_personal.dart
+bool get hayCambios;   // entrada != entradaInicial
+bool get terminado;    // guardada, actualizada o borrada
+
+// lib/ui/session_form/widgets/session_form_screen.dart
+const SessionFormScreen({super.key});  // lee el SessionFormCubit del contexto (BlocProvider)
+// Al terminar hace Navigator.pop(context, ResultadoFormulario(status:, recordsBatidos:))
+
+// lib/ui/session_form/widgets/tiempo_picker.dart
+Future<Duration?> mostrarTiempoPicker(BuildContext context, {required Duration inicial});
+// Hoja inferior; "Cancelar" → null; "Aceptar" → Duration elegido
+const TiempoPicker({required Duration inicial, super.key});
+
+// lib/ui/session_form/widgets/ayuda_parametro.dart
+const AyudaParametro({required CampoSesion campo, super.key}); // botón ⓘ
+```
+
+**Selector de tiempo en un test (RF-5):**
+- Título `'Tiempo'` y tres columnas con las etiquetas `'h'`, `'min'` y `'s'`, en ese orden de izquierda a derecha. Cada columna es un `CupertinoPicker` (`find.byType(CupertinoPicker)`: índice 0 horas, 1 minutos, 2 segundos) con elementos de texto de dos cifras (`'00'`, `'01'`…).
+- Horas de 0 a 5; minutos y segundos de 0 a 59. Se abre con el tiempo actual del campo (si es mayor que 5 h, con 5:00:00).
+- Al elegir 5 horas, minutos y segundos vuelven a 0 y su columna pasa a tener un solo elemento (`'00'`), así que no se pueden cambiar mientras las horas sean 5.
+- Para elegir un valor en un test: arrastrar la columna (`tester.drag`) o mover su `FixedExtentScrollController` (`tester.widget<CupertinoPicker>(…).scrollController`, `jumpToItem(n)`) y `pumpAndSettle()`.
+- `'Cancelar'` cierra sin cambiar el campo; `'Aceptar'` lo cambia por el tiempo elegido.
+
+**Cómo localizar los elementos en los tests de widget:**
+- Títulos de la barra: `'Registrar sesión'` o `'Editar sesión'`.
+- Campos: por la etiqueta (`labelText`): `'Distancia'`, `'Calorías'`, `'Odómetro'`, `'Velocidad máxima (opcional)'`, `'Pulso máximo (opcional)'`, `'Nota (opcional)'`. El tiempo es `'Tiempo'` (muestra `'Toca para elegir'` si no hay valor; si lo hay, `formatearTiempo`).
+- Botones: `'Guardar'` (barra inferior), `'Borrar'` (tooltip del icono de la barra superior, solo en edición), `'Cancelar'` y `'Aceptar'` (selector de tiempo), `'Entendido'` (ayuda).
+- Ayuda ⓘ: tooltip `'Qué es: <nombre>'` (`'Qué es: Tiempo'`, `'Qué es: Distancia'`, etc.); el diálogo muestra el nombre del parámetro, `'Qué significa'` y `'Para qué sirve'`.
+- Fecha de solo lectura (edición): `'Registrada el <formatearFecha>'` seguido de la hora.
+- Diálogo de borrado: título `'¿Borrar esta sesión?'`, contenido `'No se puede deshacer.'`, botones `'Cancelar'` y `'Borrar'`.
+- Diálogo de descarte: título `'¿Descartar los cambios?'`, botones `'Seguir editando'` y `'Descartar'`.
+- Error de guardado (`OperacionFallida.guardar`): `'No se pudo guardar la sesión. Inténtalo de nuevo.'` (en un `SnackBar`). Error de borrado: `'No se pudo borrar la sesión. Inténtalo de nuevo.'`.
+- Errores de campo (bajo el campo):
+  - falta: `'Falta este dato'`. El tiempo nunca da "falta": sin elegir (00:00:00) da el error de rango;
+  - no numérico: `'Escribe solo un número, con coma o punto para los decimales'` (distancia y odómetro) o `'Escribe solo un número entero'` (calorías, velocidad y pulso);
+  - fuera de rango: `'Debe estar entre <min> <unidad> y <max> <unidad>'`; en distancia, `'Debe ser mayor que 0 km y como máximo 200 km'`; en tiempo, sin unidad y con formato de tiempo: `'Debe estar entre 0:00:01 y 5:00:00'`. Unidades: distancia y odómetro `km`, calorías `kcal`, velocidad máxima `km/h`, pulso máximo `ppm`. Los números llevan separador de miles (`'Debe estar entre 0 kcal y 5.000 kcal'`, `'… 999.999 km'`);
+  - demasiados decimales: `'Sin decimales'` o `'Como máximo 2 decimales'`.
+- Datos precargados en la edición: los decimales con coma y sin ceros sobrantes (`12.5` → `'12,5'`, `12.0` → `'12'`); los enteros tal cual (`'300'`); opcionales vacíos → campo vacío.
+
+```dart
+// lib/ui/history/view_model/history_cubit.dart
+HistoryCubit({required SessionRepository sessionRepository});
+Future<void> cargar();    // getSessions → agruparPorDia; error → status error
+
+// lib/ui/history/view_model/history_state.dart (freezed)
+enum HistoryStatus { loading, ready, error }
+const factory HistoryState({
+  HistoryStatus status = HistoryStatus.loading,
+  List<DiaHistorial> dias = const [],   // del más reciente al más antiguo
+});
+
+// lib/ui/history/widgets/history_screen.dart
+const HistoryScreen({super.key});  // lee el HistoryCubit del contexto
+```
+
+**Textos del historial:**
+- Título: `'Historial'`.
+- Cabecera de cada día: `formatearFecha(dia.dia)` (p. ej. `'sábado, 10 de octubre de 2026'`) y, separados por ` · `: `'N sesiones'` (solo si hay más de una), `formatearKm(distanciaTotal)`, `formatearTiempo(tiempoTotal)` y `formatearKcal(caloriasTotal)`.
+- Fila de sesión: `formatearHora(fecha)` (p. ej. `'18:30'`); `formatearTiempo(tiempo) · formatearKm(distancia)` (p. ej. `'0:30:00 · 12,5 km'`); `formatearKmh(velocidadMedia) · formatearKcal(calorias)` (p. ej. `'25,0 km/h · 300 kcal'`).
+- Vacío: `'Aún no hay sesiones. Registra la primera con «Registrar sesión» en el inicio.'`.
+- Error: `'No se pudo cargar el historial.'`.
+- Tocar una fila abre la edición (`editarSesion`, que muestra "Sesión actualizada" o "Sesión borrada" al volver).
+
+**Atrás (RF-16):** el formulario usa `PopScope`, así que "atrás" es tanto el botón de la barra superior (`BackButton`) como el atrás del sistema (`tester.binding.handlePopRoute()`); los dos preguntan igual.
+
+**Inicio (CA-29):** las interfaces de `HomeScreen`, `HomeCubit` y `HomeState`, sus textos y su montaje están en `specs/002-rachas/plan.md`, §10. El inicio abre el formulario con `RouteNames.sessionForm` y, si vuelve con `status: guardada`, muestra `'Sesión guardada'`.
+
+**Nota para el montaje:** el formulario y el historial no tienen `Key`; el test busca por texto o etiqueta. El repositorio es la clase concreta `SessionRepository`: para forzar el fallo de CA-30, el test puede usar un fake escrito a mano que la implemente (`implements SessionRepository`) y devuelva `Result.error(...)` en `addSession` o `updateSession`.
