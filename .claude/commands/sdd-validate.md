@@ -1,16 +1,17 @@
 ---
-description: SDD · Valida la spec RF por RF (revisión de código + recorrido en Android o iOS)
+description: SDD · Valida la spec con el subagente validador (RF por RF, tests de aceptación y recorrido en Android o iOS)
 argument-hint: <NNN-nombre>
 disable-model-invocation: true
 ---
 
-Recorre specs/$0/spec.md requisito por requisito. Usa la skill sdd.
-Para cada RF indica qué código lo cumple y cómo se verifica:
-- Lógica pura (lib/domain/): revisa el código contra el RF y sus casos límite.
-- Interfaz: dame los pasos exactos de un recorrido manual en un emulador, simulador o
-  dispositivo Android o iOS (`flutter run`) y el resultado esperado, para que yo lo ejecute y lo confirme.
+Usa la skill sdd. No valides tú: valida el subagente `validador`, que no participó en la implementación.
 
-Ejecuta también `flutter analyze`.
-Si algún RF no está cubierto o falla, dilo claramente. NO arregles nada todavía.
-Después comprueba los criterios de finalización y dame un veredicto:
-¿la spec está cumplida? Si lo está y lo confirmo, cambia su estado a "implementada" y actualiza MEMORY.md.
+1. Lanza el subagente `validador` con la herramienta Agent. En el prompt pasa **solo** la carpeta
+   de la spec (`specs/$0/`). Nada de resúmenes ni de lo que se hizo.
+2. Muéstrame su informe tal cual: veredicto, RF por RF, fallos clasificados (bug / test mal /
+   spec ambigua), cambios sospechosos en test/acceptance/ y los recorridos manuales que debo hacer.
+3. Para cada fallo, propón el siguiente paso: bug → corregir el código (sin tocar test/acceptance/);
+   test mal → volver a `qa-aceptacion`; spec ambigua → `/sdd-change`. Máximo 3 rondas; si no se
+   cierra, para y pregúntame. NO arregles nada sin que yo lo diga.
+4. Cuando el veredicto sea CUMPLIDA (o PENDIENTE DE RECORRIDO MANUAL) y yo confirme mis pruebas
+   manuales, cambia el estado de la spec a "implementada" y actualiza MEMORY.md.

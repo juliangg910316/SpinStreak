@@ -4,16 +4,21 @@ argument-hint: <NNN-nombre> <Tn>
 disable-model-invocation: true
 ---
 
-Si specs/$0/tasks.md no está en "Estado: aprobada", para y avísame.
+Si specs/$0/spec.md no está "aprobada" o specs/$0/tasks.md no está en "Estado: listo", para y avísame.
 
 Implementa SOLO la tarea $1 de specs/$0/tasks.md, siguiendo specs/$0/plan.md,
 docs/constitution.md, AGENTS.md y la skill sdd.
 
-1. Escribe el código de la tarea. Si necesitas desviarte del plan, para y pregúntame.
-2. Si cambian tablas de drift: sube schemaVersion, escribe la migración que conserve los datos
+1. Tests primero: escribe los tests unitarios o de widget de la tarea en test/ (replicando lib/)
+   y comprueba que fallan.
+2. Escribe el código de la tarea. Si necesitas desviarte del plan, para y pregúntame.
+3. Si cambian tablas de drift: sube schemaVersion, escribe la migración que conserve los datos
    y ejecuta `dart run build_runner build`.
-3. Ejecuta `dart format .` y `flutter analyze`, y muéstrame el resultado (sin errores ni avisos).
-4. Marca $1 como hecha en tasks.md e indica qué RF cubre.
-5. Actualiza MEMORY.md si hubo una decisión o un error a evitar.
+4. Ejecuta `dart format .`, `flutter analyze` y `flutter test`, y muéstrame el resultado: sin
+   errores ni avisos, los tests de la tarea en verde y los de aceptación de los RF que completa
+   esta tarea también. Nunca modifiques test/acceptance/: si un test de aceptación te parece
+   incorrecto, para y dímelo.
+5. Marca $1 como hecha en tasks.md e indica qué RF cubre.
+6. Actualiza MEMORY.md si hubo una decisión o un error a evitar.
 
 Después PÁRATE. No empieces la siguiente tarea.

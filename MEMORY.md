@@ -8,7 +8,7 @@
 - Base de datos en `schemaVersion` 2 (velocidad máxima entera, migración verificada en el móvil).
 - **Spec 005 (diseño visual): `implementada`** (9 tareas; validada el 2026-10-17 con el recorrido del autor en el simulador de iOS). Paleta "Fuego" en claro y oscuro (`ColorScheme` a mano + `ColoresApp`), Figtree y Bricolage Grotesque en `assets/fonts/`, widgets compartidos `TarjetaAviso`/`EstadoError`/`mostrarAviso`/`TarjetaDia`. Diseño de referencia: https://claude.ai/artifact/Lb8Ea2k8nbwZStQ324fmuc. Las comprobaciones visuales se hacen en el simulador de iOS (`xcrun simctl ui booted appearance dark|light`, `xcrun simctl io booted screenshot`); para ver una pantalla sin tocar, cambiar temporalmente `initialRoute`. No puedo tocar el simulador: lo interactivo lo prueba el autor. 
 - **Spec 006 (nombre y logo): `implementada`** (6 tareas; validada el 2026-10-19 con las comprobaciones del autor en Android e iOS). Nombre "Rueda Viva" y logo C (rueda de 7 radios con la llama de buje). Iconos generados con `tool/generar_iconos.sh --instalar` (Chrome headless, sin dependencias) desde `docs/marca/simbolo.svg`; `SimboloRueda` repite la geometría en Dart. Icono oscuro de iOS con fondo transparente (decisión del autor). Los identificadores no cambian (`com.juliangg.spin_streak`, `spinStreak`, BD `spinstreak`): cambiarlos instalaría otra app o perdería los datos. Los estilos de icono de iOS (oscuro, tintado) se cambian en «Personalizar», no con `simctl ui appearance`.
-- Sin tests (`test/` no existe). Git: la spec 006 tiene commit (4 commits desde `9a3283d`, 2026-10-19).
+- Tests activados el 2026-12-15 (Fase 0 del plan de agentes en Orca): `test/acceptance/` protegida por el hook `.claude/hooks/proteger_tests_aceptacion.py`; aún no hay tests (los retroactivos de 001–006 son la Fase 1). Git: la spec 006 tiene commit (4 commits desde `9a3283d`, 2026-10-19).
 
 ## Decisiones (y por qué)
 - Android e iOS (antes solo Android; iOS añadido por el autor el 2026-10-17), uso personal y datos solo locales: es una app personal y no necesita backend.
@@ -18,14 +18,14 @@
 - Columna `dia` en hora local (`yyyy-MM-dd`) calculada al registrar: es la clave de la racha y del agrupado del historial.
 - Fila de drift `SessionRow`: evita el choque de nombres con el modelo de dominio `Session`.
 - DI en `lib/config/` (no en `core/di`). `docs/setup/` es histórico.
-- Sin tests por ahora: decisión del autor.
+- Tests (decisión del autor, 2026-12-15): de aceptación por spec en `test/acceptance/NNN-nombre/`, escritos antes del código por el subagente `qa-aceptacion` (`/sdd-tests`), que no lee `lib/`; quien implementa no los toca. Valida el subagente `validador` (solo lectura). El hook impone los roles por `agent_type`. Sin dependencias nuevas: `flutter_test`, fakes a mano y drift en memoria.
 - Validaciones de negocio en `lib/domain/` (`validarSesion`), nunca en el formulario ni en el Cubit.
 - Sin streams: el repositorio devuelve `Future<Result<T>>` y los Cubits recargan (`cargar()`) tras cada acción y al volver de otra pantalla. El autor prefiere el control explícito.
 - `freezed` en todos los modelos de dominio y estados de Cubit (estado = clase freezed + enum `status`). Constitución actualizada (principio 1), 2026-10-13.
 - Tiempo como `Duration` (no `DateTime`): representa una duración y los totales pueden pasar de 24 h. Se elige con un selector propio (`CupertinoPicker`, máx. 05:00:00).
 - Entrada numérica: coma o punto decimal, sin separador de miles ("1.234,5" no es válido; ",5" = 0,5). Se muestran todos los errores a la vez.
 - `flutter_localizations` + `locale: es`: RC-3 también exige en español los textos propios de Flutter (aprobado el 2026-10-13).
-- Spec-Driven Development: constitución en `docs/constitution.md`; skill `sdd` y comandos `/sdd-*`. `spec.md`, `plan.md` y `tasks.md` solo pasan a `aprobada` cuando el autor lo dice.
+- Spec-Driven Development: constitución en `docs/constitution.md`; skill `sdd` y comandos `/sdd-*`. Desde el 2026-12-15 el autor solo aprueba la spec (con sus casos de aceptación); `plan.md` y `tasks.md` pasan a `listo` sin su aprobación salvo las excepciones de la skill `sdd` (dependencias, drift, arquitectura, tests de aceptación, desvíos del plan).
 - `docs/ESPECIFICACION.md` = visión global + requisitos comunes (RC-1 a RC-3). Los RF de cada funcionalidad solo viven en `specs/`.
 - 4 specs para el MVP (001 registro, 002 rachas, 003 calendario, 004 récords). Evolución semanal y mensual, y diferencia de odómetro: v2.
 
