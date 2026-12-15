@@ -176,3 +176,122 @@ Ninguno. `schemaVersion` sigue en 2.
   | 7 | Estado del paso 6 | Historial → borrar la sesión de hoy → volver | Vuelve a "Entrena hoy… 2 días." (RF-6, RF-9) |
   | 8 | Cualquiera | Dejar la app en segundo plano, cambiar la fecha del móvil al día siguiente en Ajustes, volver a la app | La fecha y el mensaje se actualizan al nuevo día (RF-13). Después, restaurar la fecha automática |
   | 9 | — | Revisar textos | Todo en español, "1 día" o "N días" bien (RC-3) |
+
+## 10. Interfaces para los tests
+
+Firmas públicas que **ya existen en el código** (añadidas el 2026-12-15 para los tests retroactivos). Solo firmas y contratos observables, sin la lógica.
+
+### domain
+```dart
+// lib/domain/models/streak.dart (freezed)
+const factory Streak({
+  required int current,      // racha actual
+  required int best,         // mejor racha
+  required int totalDays,    // total de días entrenados
+  required bool trainedToday // hoy hay al menos una sesión
+});
+static const Streak empty; // current: 0, best: 0, totalDays: 0, trainedToday: false
+
+// lib/domain/streak_calculator.dart
+/// [trainedDays] puede tener duplicados y horas; solo cuenta el día local.
+/// [today] es el instante actual del dispositivo (hora local).
+Streak calculateStreak(Iterable<DateTime> trainedDays, DateTime today);
+
+// lib/domain/models/mensaje_dia.dart (unión freezed sellada)
+sealed class MensajeDia {
+  const factory MensajeDia.bienvenida() = Bienvenida;                    // RF-8
+  const factory MensajeDia.aSalvo() = ASalvo;                            // RF-10
+  const factory MensajeDia.riesgo({required int dias}) = Riesgo;         // RF-9
+  const factory MensajeDia.reiniciada({required int mejorRacha}) = Reiniciada; // RF-11
+}
+
+// lib/domain/streak_message.dart
+MensajeDia mensajeDelDia(Streak racha);
+
+// lib/domain/models/session_data.dart (freezed): datos de alta o edición
+const factory SessionData({
+  required Duration tiempo,
+  required double distancia,
+  required int calorias,
+  required double odometro,
+  int? velocidadMax,
+  int? pulsoMax,
+  String? nota,
+});
+
+// lib/domain/models/session.dart (freezed): campos públicos usados en tests
+//   int id; DateTime fecha; DateTime dia (día local, sin hora); …
+```
+
+### utils
+```dart
+// lib/utils/result.dart
+sealed class Result<T>;            // Result.ok(T value) / Result.error(Exception error)
+final class Ok<T> extends Result<T> { final T value; }
+final class Error<T> extends Result<T> { final Exception error; }
+
+// lib/utils/formatters.dart (requiere Intl.defaultLocale = 'es' e initializeDateFormatting('es'))
+String formatearFecha(DateTime fecha); // "martes, 10 de marzo de 2026"
+String formatearEntero(int n);         // "1.000"
+String formatearDias(int dias);        // "1 día", "12 días", "1.000 días"
+```
+
+### data
+```dart
+// lib/data/services/database/app_database.dart
+AppDatabase([QueryExecutor? executor]); // en tests: AppDatabase(NativeDatabase.memory())
+Future<void> close();
+
+// lib/data/repositories/session_repository.dart
+SessionRepository({required AppDatabase database, DateTime Function() now = DateTime.now});
+// El día de cada sesión (`dia`) es el día local de `now()` en el momento de addSession.
+// Para tener sesiones de días anteriores en un test: reloj mutable que se cambia entre altas.
+Future<Result<List<Session>>> getSessions();      // de la más reciente a la más antigua
+Future<Result<List<DateTime>>> getTrainedDays();  // días distintos con sesión (sin hora)
+Future<Result<void>> addSession(SessionData datos);
+Future<Result<void>> updateSession(int id, SessionData datos); // no cambia fecha ni dia
+Future<Result<void>> deleteSession(int id);
+```
+
+### ui/home
+```dart
+// lib/ui/home/view_model/home_state.dart (freezed)
+enum HomeStatus { loading, ready, error }
+const factory HomeState({
+  HomeStatus status = HomeStatus.loading,
+  Streak streak = Streak.empty,
+  DateTime? hoy,        // instante de la última carga (reloj del Cubit)
+  MensajeDia? mensaje,  // null hasta la primera carga
+});
+
+// lib/ui/home/view_model/home_cubit.dart
+HomeCubit({required SessionRepository sessionRepository, DateTime Function() now = DateTime.now});
+/// Lee getTrainedDays(), toma hoy = now() y emite ready con streak, hoy y mensaje;
+/// si el repositorio falla, emite error. Se puede llamar varias veces (recarga).
+Future<void> cargar();
+
+// lib/ui/home/widgets/home_screen.dart
+const HomeScreen({Key? key});
+```
+
+**Montaje de `HomeScreen` en un test de widget:**
+- `MaterialApp(theme: AppTheme.light, …)` (`lib/ui/core/themes/app_theme.dart`); la pantalla exige la extensión de tema `ColoresApp`, que solo trae `AppTheme`.
+- `BlocProvider<HomeCubit>(create: (_) => cubit..cargar(), child: const HomeScreen())`.
+- Antes: `Intl.defaultLocale = 'es'` y `await initializeDateFormatting('es')`.
+- Al volver la app al primer plano (`AppLifecycleState.resumed`), la pantalla llama a `cargar()` (RF-13).
+- Los botones "Historial", "Calendario", "Récords" y "Registrar sesión" navegan con `Navigator.pushNamed` (`RouteNames.history`, `.calendar`, `.records`, `.sessionForm`) y, al volver, llaman a `cargar()`.
+
+**Textos visibles** (sin `Key`; el test los busca por texto):
+
+| Elemento | Texto |
+| --- | --- |
+| Fecha | `formatearFecha(state.hoy)` |
+| Racha actual | número (`formatearEntero`) + `'Racha actual'` + `'día seguido'` / `'días seguidos'` |
+| Mejor racha | `'Mejor racha'` + número + `'día'` / `'días'` |
+| Total de días | `'Días entrenados'` + número + `'día'` / `'días'` |
+| `bienvenida` | `'Aún no has registrado ninguna sesión. Toca «Registrar sesión» para empezar tu racha.'` |
+| `aSalvo` | `'Hoy ya has entrenado. ¡Racha a salvo!'` |
+| `riesgo(d)` | `'Entrena hoy para mantener tu racha de ${formatearDias(d)}.'` |
+| `reiniciada(m)` | `'Tu racha se ha reiniciado. Tu mejor racha es de ${formatearDias(m)}: registra una sesión hoy para empezar una nueva.'` |
+| Error de carga | `'No se pudieron cargar los datos'` |
+| Accesos | `'Historial'`, `'Calendario'`, `'Récords'`; botón flotante `'Registrar sesión'` |
