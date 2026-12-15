@@ -251,3 +251,108 @@ Ninguno. `schemaVersion` sigue en 2.
 | `lib/ui/calendar/widgets/calendar_screen.dart` | `onTap` en las celdas `seleccionable`; caso "hoy sin sesiones" debajo de la cuadrícula | RF-7, RF-8, RF-16 |
 
 Sin cambios en `data`, drift, rutas ni DI.
+
+## 11. Interfaces para los tests
+
+Firmas públicas que **ya existen en el código** (añadidas el 2026-12-15 para los tests retroactivos). Solo firmas y contratos observables, sin la lógica. Los modelos y el repositorio que se reutilizan de la spec 001 (`Session`, `SessionData`, `DiaHistorial`, `agruparPorDia`, `Result`, `AppDatabase`, `SessionRepository`) y el formulario de edición están en `specs/001-registro-sesiones/plan.md`, §10; el inicio, en `specs/002-rachas/plan.md`, §10.
+
+### domain
+```dart
+// lib/domain/models/mes_calendario.dart (freezed)
+const factory MesCalendario({
+  required DateTime mes,                    // primer día del mes, sin hora
+  required List<List<CeldaDia?>> semanas,   // semanas de lunes a domingo, 7 celdas cada una;
+                                            // null = hueco de relleno (antes del día 1 o después del último)
+  required bool puedeAvanzar,               // falso en el mes de hoy (RF-3)
+});
+
+const factory CeldaDia({
+  required DateTime dia,       // día local, sin hora (00:00)
+  required bool entrenado,     // tiene al menos una sesión; nunca cierto si esFuturo (RF-6)
+  required bool esHoy,         // RF-5
+  required bool esFuturo,      // posterior a hoy (RF-6)
+});
+bool get seleccionable;        // entrenado || esHoy (RF-7, RF-8)
+
+// lib/domain/calendar_month.dart
+/// Función pura. [mes]: cualquier fecha del mes que se quiere construir.
+/// [diasEntrenados]: días locales sin hora (como Session.dia). [hoy] puede llevar hora.
+MesCalendario construirMes(DateTime mes, Set<DateTime> diasEntrenados, DateTime hoy);
+
+/// Función pura (parámetros con nombre). Devuelve el día seleccionado, sin hora, o null.
+/// Al abrir y al cambiar de mes se llama con previo: null; al recargar, con la selección actual.
+DateTime? diaASeleccionar({
+  required DateTime? previo,
+  required Set<DateTime> diasEntrenados,
+  required DateTime mesVisible,   // primer día del mes visible
+  required DateTime hoy,          // puede llevar hora
+});
+
+bool mismoDia(DateTime a, DateTime b); // compara año, mes y día
+```
+
+### utils
+```dart
+// lib/utils/formatters.dart
+String formatearMes(DateTime fecha);    // 'octubre de 2026' (locale es)
+String formatearFecha(DateTime fecha);  // 'jueves, 15 de octubre de 2026'
+```
+
+### ui/calendar
+Ruta: `RouteNames.calendar` (`'/calendar'`, sin argumentos). `AppRouter` la monta como `BlocProvider(create: (_) => getIt<CalendarCubit>()..cargar(), child: const CalendarScreen())`; fuera del router, el test crea el `BlocProvider` a mano igual. Tocar una sesión llama a `editarSesion`, que hace `Navigator.pushNamed<ResultadoFormulario>(RouteNames.sessionForm, arguments: sesion)`: el `MaterialApp` del test debe resolver esa ruta (como en los tests de la 001).
+
+```dart
+// lib/ui/calendar/view_model/calendar_state.dart (freezed)
+enum CalendarStatus { loading, ready, error }
+const factory CalendarState({
+  CalendarStatus status = CalendarStatus.loading,
+  DateTime? hoy,                              // instante de la última carga (reloj del Cubit, con hora)
+  DateTime? mesVisible,                       // primer día del mes mostrado
+  Map<DateTime, DiaHistorial> dias = const {},// por día local sin hora
+  MesCalendario? mes,                         // construirMes(mesVisible, dias.keys, hoy)
+  DateTime? seleccionado,                     // día seleccionado, sin hora, o null
+});
+bool get sinSesiones;               // dias.isEmpty (RF-13)
+DiaHistorial? get diaSeleccionado;  // dias[seleccionado]; null si no hay selección o si no tiene sesiones
+
+// lib/ui/calendar/view_model/calendar_cubit.dart
+CalendarCubit({required SessionRepository sessionRepository, DateTime Function() now = DateTime.now});
+/// getSessions → status ready (hoy = now() en cada llamada; conserva mesVisible; si es la
+/// primera carga, el mes de hoy; seleccionado = diaASeleccionar(previo: seleccionado actual, …)).
+/// Si el repositorio falla → status error. Se puede llamar varias veces (recarga).
+Future<void> cargar();
+void mesAnterior();             // mes − 1; seleccionado = diaASeleccionar(previo: null, …)
+void mesSiguiente();            // no hace nada si !mes.puedeAvanzar; si no, mes + 1 y lo mismo
+void seleccionarDia(DateTime dia); // solo si es una celda seleccionable del mes visible; si no, nada
+
+// lib/ui/calendar/widgets/calendar_screen.dart
+const CalendarScreen({super.key});  // lee el CalendarCubit del contexto
+```
+
+**Montaje de `CalendarScreen` en un test de widget:**
+- `MaterialApp(theme: AppTheme.light, locale: const Locale('es'), supportedLocales: const [Locale('es')], localizationsDelegates: GlobalMaterialLocalizations.delegates, …)`: las celdas exigen la extensión de tema `ColoresApp`, que solo trae `AppTheme` (`lib/ui/core/themes/app_theme.dart`).
+- Antes: `Intl.defaultLocale = 'es'` y `await initializeDateFormatting('es')`.
+- La pantalla es un `ListView`: con un día seleccionado y varias sesiones, puede hacer falta `tester.ensureVisible`/`scrollUntilVisible` (o una pantalla de prueba alta, `tester.view.physicalSize`) para tocar una fila.
+
+**Textos y elementos** (sin `Key`; el test busca por texto o tooltip):
+
+| Elemento | Cómo se encuentra |
+| --- | --- |
+| Título | `'Calendario'` (barra superior) |
+| Mes visible | `formatearMes(mesVisible)`, p. ej. `'octubre de 2026'` |
+| Flechas | `IconButton` con tooltip `'Mes anterior'` y `'Mes siguiente'` (`find.byTooltip`). En el mes de hoy, la de `'Mes siguiente'` tiene `onPressed == null` (desactivada) |
+| Iniciales | `'L'`, `'M'`, `'X'`, `'J'`, `'V'`, `'S'`, `'D'`, en ese orden de izquierda a derecha |
+| Celda de un día | Texto con el número del día (`'1'` … `'31'`). Solo las celdas `seleccionable` responden al toque; tocar las demás no cambia nada. Los huecos no tienen texto |
+| Aviso sin sesiones (RF-13) | `'Aún no hay días entrenados. Registra tu primera sesión con «Registrar sesión» en el inicio.'`, encima de la cabecera del mes |
+| Día seleccionado con sesiones (RF-7) | Igual que el historial (spec 001, §10, "Textos del historial"): un `Text` con `formatearFecha(dia)` y otro con los totales unidos por `' · '` (`'2 sesiones · 25,4 km · 1:05:20 · 610 kcal'`; sin `'N sesiones'` si solo hay una). Por sesión, de la más reciente a la más antigua: `formatearHora(fecha)`, formato `H:mm` sin cero delante (`'18:00'`, `'8:00'`, `'9:00'`), `'<formatearTiempo> · <formatearKm>'` (`'0:35:20 · 12,9 km'`) y `'<formatearKmh> · <formatearKcal>'` (`'21,9 km/h · 310 kcal'`) |
+| Hoy seleccionado sin sesiones (RF-16) | `formatearFecha(hoy)` (`'jueves, 15 de octubre de 2026'`) y debajo `'Hoy aún no has entrenado. Registra una sesión con «Registrar sesión» en el inicio.'` |
+| Sin selección (RF-9) | `'Toca un día marcado para ver sus sesiones.'` |
+| Error de carga (RF-14) | `'No se pudo cargar el calendario.'`; no se ve el mes ni la cuadrícula |
+| Avisos al volver de editar (RF-12) | `'Sesión actualizada'` o `'Sesión borrada'` (en un `SnackBar`) |
+| Edición (RF-11) | El formulario de la 001: título `'Editar sesión'`, botón `'Guardar'`, tooltip `'Borrar'` y diálogo con `'Borrar'` (ver 001, §10) |
+
+**Aspecto de las celdas:** el círculo de día entrenado, el borde de hoy y el anillo de selección no tienen `Key` ni texto. Los tests comprueban RF-4 a RF-6 con `CeldaDia` (`entrenado`, `esHoy`, `esFuturo`), en `construirMes` o en `state.mes` del Cubit, y la selección con `state.seleccionado` y los textos de debajo de la cuadrícula. El aspecto visual se revisa en el recorrido manual.
+
+**Inicio (navegación):** botón `'Calendario'` de `HomeScreen` (ver 002, §10), que abre `RouteNames.calendar` y llama a `cargar()` del inicio al volver.
+
+**Fallo de carga (RF-14):** `SessionRepository` es una clase concreta; el test puede usar un fake escrito a mano (`implements SessionRepository`) cuyo `getSessions()` devuelva `Result.error(...)`.
