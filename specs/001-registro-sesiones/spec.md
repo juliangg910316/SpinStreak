@@ -74,6 +74,47 @@ Los datos de la pantalla de la bici estática se pierden al apagarla. El usuario
 - Borrar la última sesión que queda: el historial muestra el mensaje de RF-12.
 - Falla el guardado, la edición o el borrado: se aplica RC-1 (mensaje de error y se conservan los datos introducidos).
 
+## Casos de aceptación
+Añadidos el 2026-12-15 para los tests retroactivos y revisados por el autor. Sus tests están en `test/acceptance/001-registro-sesiones/`. "Hoy" es una fecha fija: sábado 10 de octubre de 2026, 18:30 (hora local). "Entrada válida" = tiempo 0:30:00, distancia "12,5", calorías "300", odómetro "1500" y el resto vacío. Los casos marcados "(UI)" se comprueban en las pantallas; el resto, en la validación y en los datos guardados.
+
+### Registro
+- CA-1 (RF-1): Dado que son las 18:30 del 10 de octubre de 2026, cuando se registra una sesión válida, entonces queda guardada una sesión con fecha 10/10/2026 18:30, día 10/10/2026 y exactamente los datos introducidos.
+- CA-2 (RF-1, caso límite): Dado que se registra una sesión a las 23:59:59 del 10 de octubre y otra a las 00:00:01 del 11 de octubre, cuando se consultan las sesiones, entonces la primera es del día 10 y la segunda del día 11.
+- CA-3 (RF-2, RF-14): Dado una sesión registrada el 10 de octubre a las 18:30, cuando el 12 de octubre se edita cambiando todos sus datos, entonces conserva la fecha 10/10/2026 18:30 y el día 10/10/2026, y tiene los datos nuevos.
+- CA-4 (RF-2, UI): Dado una sesión registrada el 10 de octubre de 2026 a las 18:30, cuando se abre su edición, entonces se ve "Registrada el sábado, 10 de octubre de 2026 a las 18:30" como texto no editable y no hay ningún control para cambiar la fecha; y el formulario de una sesión nueva no muestra ninguna fecha.
+- CA-5 (RF-3): Dado una entrada sin tocar (tiempo 00:00:00 y todos los campos vacíos), cuando se valida, entonces no es válida y tiene a la vez los errores: falta distancia, falta calorías, falta odómetro y tiempo fuera de rango; la velocidad máxima y el pulso máximo no tienen error.
+- CA-6 (RF-3): Dado una entrada válida con la distancia "   " (solo espacios), cuando se valida, entonces no es válida y la distancia tiene el error "falta".
+- CA-7 (RF-4): Dado una entrada válida con la distancia "abc", "-5", "12," o "1e3", cuando se valida, entonces no es válida y la distancia tiene el error "no numérico".
+- CA-8 (RF-4): Dado una entrada válida con el odómetro "1.234,5" (separador de miles), cuando se valida, entonces no es válida y el odómetro tiene el error "no numérico".
+- CA-9 (RF-4): Dado una entrada válida con un único valor fuera de rango, cuando se valida, entonces no es válida y solo ese campo tiene el error "fuera de rango" con su rango: tiempo 05:00:01 (de 1 s a 5 h); distancia "0" y "200,01" (más de 0 y hasta 200); calorías "5001" (0 a 5.000); odómetro "1000000" (0 a 999.999); velocidad máxima "0" y "101" (1 a 100); pulso máximo "39" y "241" (40 a 240).
+- CA-10 (RF-4): Dado una entrada válida con un único valor con demasiados decimales, cuando se valida, entonces no es válida y solo ese campo tiene el error "demasiados decimales" con el máximo permitido: distancia "12,555" (2); odómetro "1500,123" (2); calorías "10,5" (0); velocidad máxima "30,0" (0); pulso máximo "150.5" (0).
+- CA-11 (RF-4, caso límite): Dado una entrada válida con el tiempo 00:00:00, cuando se valida, entonces no es válida y el tiempo tiene el error "fuera de rango".
+- CA-12 (RF-4, caso límite): Dado entradas con cada campo en su límite (tiempo 00:00:01 y 05:00:00; distancia "0,01" y "200"; calorías "0" y "5000"; odómetro "0" y "999999"; velocidad máxima "1" y "100"; pulso máximo "40" y "240"), cuando se validan, entonces todas son válidas con esos valores.
+- CA-13 (RF-5, UI): Dado el selector de tiempo abierto, cuando se eligen 5 horas, entonces minutos y segundos quedan en 0 y no se pueden cambiar mientras las horas sean 5, y al aceptar el campo muestra 5:00:00; y con 1 h 23 min 45 s el campo muestra 1:23:45.
+- CA-14 (RF-6): Dado una entrada válida con la velocidad máxima, el pulso máximo y la nota vacíos (o solo con espacios), cuando se valida y se registra, entonces es válida y la sesión se guarda sin velocidad máxima, sin pulso máximo y sin nota.
+- CA-15 (RF-6): Dado una entrada válida con velocidad máxima "32", pulso máximo "160" y nota "  Intervalos  ", cuando se valida y se registra, entonces la sesión guarda 32, 160 y "Intervalos".
+- CA-16 (RF-7): Dado una entrada válida con la distancia "12,5", "12.5" o ",5", cuando se valida, entonces es válida con distancia 12,5, 12,5 y 0,5 respectivamente; y lo mismo con el odómetro "1500,25" y "1500.25" (1500,25).
+- CA-17 (RF-8, UI): Dado el formulario abierto, cuando se pulsa la ayuda ⓘ de tiempo, distancia, calorías, odómetro, velocidad máxima o pulso máximo, entonces se ve el texto de ese parámetro del glosario de `docs/ESPECIFICACION.md`; la nota no tiene ayuda.
+
+### Historial
+- CA-18 (RF-9): Dado sesiones registradas el 9 de octubre a las 10:00, el 10 de octubre a las 08:00 y el 10 de octubre a las 18:30, cuando se consulta el historial, entonces el primer día es el 10 de octubre con las sesiones de las 18:30 y las 08:00 (en ese orden) y el segundo el 9 de octubre con la de las 10:00.
+- CA-19 (RF-9, caso límite): Dado dos sesiones registradas el mismo día con la misma fecha y hora, cuando se consulta el historial, entonces aparece primero la registrada en segundo lugar.
+- CA-20 (RF-10, caso límite): Dado dos sesiones el 10 de octubre (12,5 km, 0:30:00, 300 kcal y 12,9 km, 0:35:20, 310 kcal) y una el 9 de octubre, cuando se consulta el historial, entonces el día 10 tiene 2 sesiones y totales de 25,4 km, 1:05:20 y 610 kcal, y el día 9, 1 sesión con sus propios totales.
+- CA-21 (RF-10, UI): Con los datos de CA-20, cuando se abre el historial, entonces la cabecera del día 10 muestra "sábado, 10 de octubre de 2026", "2 sesiones", "25,4 km", "1:05:20" y "610 kcal", y la del día 9 muestra su fecha y totales sin el número de sesiones.
+- CA-22 (RF-11): Dado una sesión de 12,5 km en 0:30:00, cuando se consulta, entonces su velocidad media es 25 km/h; y una de 12,9 km en 0:35:20 tiene 21,9 km/h redondeada a un decimal.
+- CA-23 (RF-11, UI): Dado una sesión registrada a las 18:30 con 0:30:00, 12,5 km y 300 kcal, cuando se abre el historial, entonces su fila muestra "18:30", "0:30:00", "12,5 km", "25,0 km/h" y "300 kcal".
+- CA-24 (RF-12, UI, caso límite): Dado que no hay ninguna sesión, cuando se abre el historial, entonces se ve "Aún no hay sesiones. Registra la primera con «Registrar sesión» en el inicio."; y lo mismo al borrar la última sesión que quedaba y volver al historial.
+
+### Edición y borrado
+- CA-25 (RF-13): Dado una sesión registrada hace 5 días y otra hoy, cuando se edita la de hace 5 días y después se borra, entonces la edición se guarda (con su fecha original), el borrado la elimina y la sesión de hoy no cambia.
+- CA-26 (RF-13, RF-14, UI): Dado el historial con una sesión de un día anterior, cuando se toca, entonces se abre "Editar sesión" con sus datos; si se cambia la distancia a "250" y se guarda, se ve el error de rango y la sesión no cambia; si se cambia a "13" y se guarda, vuelve al historial con "Sesión actualizada" y la sesión tiene 13 km y su fecha original.
+- CA-27 (RF-15, UI): Dado la edición de una sesión, cuando se pulsa "Borrar", entonces se pregunta "¿Borrar esta sesión? No se puede deshacer."; si se cancela, la sesión sigue en el formulario y en los datos; si se confirma, vuelve al historial con "Sesión borrada" y la sesión ya no existe.
+- CA-28 (RF-16, UI): Dado la edición de una sesión con un campo cambiado, cuando se pulsa atrás, entonces se pregunta "¿Descartar los cambios?"; con "Seguir editando" sigue en el formulario con el cambio; con "Descartar" sale sin guardar. Si se escribe en un campo y se vuelve a dejar como estaba, atrás sale sin preguntar.
+
+### Navegación y errores
+- CA-29 (Navegación, UI): Dado el inicio, cuando se pulsa "Registrar sesión", se rellena una entrada válida y se guarda, entonces vuelve al inicio con el mensaje "Sesión guardada" y la sesión aparece en el historial (botón "Historial" del inicio).
+- CA-30 (RC-1, UI, caso límite): Dado que el guardado falla, cuando se pulsa guardar con una entrada válida, entonces se ve "No se pudo guardar la sesión. Inténtalo de nuevo.", el formulario sigue abierto y conserva todos los datos introducidos.
+
 ## Fuera de alcance
 - Registrar sesiones de días pasados o cambiar la fecha de una sesión.
 - Comprobar el odómetro contra otras sesiones; solo se valida su rango.

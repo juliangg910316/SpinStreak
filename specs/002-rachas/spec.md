@@ -77,7 +77,7 @@ La motivación principal de la app es la constancia: ver cuántos días seguidos
 - Racha o mejor racha de 1: "1 día" (RF-12).
 
 ## Casos de aceptación
-Añadidos el 2026-12-15 para los tests retroactivos (pendientes de revisión del autor). "Hoy" es una fecha fija; "día entrenado" = día con al menos una sesión registrada ese día.
+Añadidos el 2026-12-15 para los tests retroactivos y revisados por el autor. Sus tests están en `test/acceptance/002-rachas/`. "Hoy" es una fecha fija; "día entrenado" = día con al menos una sesión registrada ese día.
 
 ### Contadores
 - CA-1 (RF-1): Dado que hoy es martes 10 de marzo de 2026 y hay sesiones ayer y hoy, cuando se abre el inicio, entonces se ve la fecha "martes, 10 de marzo de 2026", racha actual 2, mejor racha 2 y 2 días entrenados.
