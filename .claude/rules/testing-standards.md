@@ -24,7 +24,7 @@ paths:
 - **Repositorios**: probar contra `AppDatabase(NativeDatabase.memory())`, cerrando la base en `tearDown`.
 - **Tiempo**: fijar "hoy" inyectando el reloj (`now:`), nunca depender de `DateTime.now()`.
 - **Ejecución**: `flutter test`, `flutter test test/acceptance/NNN-nombre/` o `--plain-name "<nombre>"` para uno solo.
-- **Protección**: el hook `.claude/hooks/proteger_tests_aceptacion.py` reconoce el rol por el subagente (`agent_type`) o por `SDD_ROL`: solo QA (`qa-aceptacion` o `SDD_ROL=qa claude`) escribe en `test/acceptance/`, y QA no lee `lib/` ni escribe fuera de esa carpeta; el `validador` no escribe nada. Solo actúa en Claude Code: con otros agentes, la protección es la revisión del validador.
+- **Protección**: el hook `.claude/hooks/proteger_tests_aceptacion.py` reconoce el rol por el subagente (`agent_type`) o por `SDD_ROL`: solo QA (`qa-aceptacion` o `SDD_ROL=qa claude`) escribe en `test/acceptance/`, y solo archivos `.dart` dentro de `test/acceptance/NNN-nombre/`, con Write/Edit (no desde la terminal); QA no lee `lib/`; el `validador` no escribe nada. Solo actúa en Claude Code: con otros agentes, la protección es la revisión del validador.
 
 ## Anti-patrones
 

@@ -34,8 +34,9 @@ Aunque la spec esté aprobada, para y pregunta antes de:
 
 - **Modelos** (para ahorrar cuota): PM, QA y validador con **Opus** (`model: opus` en los subagentes); los **Dev con Sonnet** (worker de Orca con `--model sonnet`, o `/model sonnet` / `opusplan` en la sesión principal).
 - **Escalado:** si un Dev con Sonnet falla dos veces la misma tarea, o el validador encuentra el mismo bug en dos rondas, el PM repite esa tarea con Opus (`orca orchestration worker-start --retry-of <dispatchId> --model opus`, o `/model opus`). El validador siempre usa Opus.
+- **QA trabaja para la spec, no para quien lo lanza:** solo acepta tres encargos (tests nuevos, tests retroactivos o revisar tests concretos que el validador clasificó como "test mal") y rechaza cualquier otro, como "cambia este test para que espere X". Si un test molesta a quien implementa, el camino es el validador o `/sdd-change`, nunca pedírselo a QA.
 - Los subagentes empiezan sin la conversación. Al lanzarlos (herramienta Agent), pasa **solo rutas** de archivos y la tarea: nunca resúmenes ni lo que "quiso decir" el autor, porque les contagiarías tus puntos ciegos.
-- El hook `.claude/hooks/proteger_tests_aceptacion.py` impone los roles según el subagente (`agent_type`) o, en una sesión lanzada a mano, según `SDD_ROL` (`qa` o `validador`): QA solo escribe en `test/acceptance/` y no lee `lib/`; el validador no escribe; el resto no toca `test/acceptance/`.
+- El hook `.claude/hooks/proteger_tests_aceptacion.py` impone los roles según el subagente (`agent_type`) o, en una sesión lanzada a mano, según `SDD_ROL` (`qa` o `validador`): QA solo escribe archivos `.dart` en `test/acceptance/NNN-nombre/` con Write/Edit (nunca desde la terminal) y no lee `lib/`; el validador no escribe; el resto no toca `test/acceptance/`.
 
 ## Estados
 `spec.md`, `plan.md` y `tasks.md` empiezan con una línea `Estado:`.
