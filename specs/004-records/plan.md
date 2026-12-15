@@ -1,5 +1,5 @@
 # Plan 004 — Récords personales
-Estado: aprobada
+Estado: listo
 
 Spec: `specs/004-records/spec.md` (aprobada). Respeta `docs/constitution.md` y las capas de `AGENTS.md` (`ui` → `domain` → `data`). **Sin dependencias nuevas** y **sin cambios en las tablas de drift**.
 
@@ -31,7 +31,7 @@ Spec: `specs/004-records/spec.md` (aprobada). Respeta `docs/constitution.md` y l
 | `lib/ui/session_form/widgets/session_form_screen.dart` | Modificar | Se cierra con `ResultadoFormulario` en lugar de `SessionFormStatus` | RF-10 |
 | `lib/routing/app_router.dart` y `route_names.dart` | Modificar | La ruta del formulario pasa a `MaterialPageRoute<ResultadoFormulario>`. Nueva ruta `records` (`/records`) con `BlocProvider(getIt<RecordsCubit>()..cargar())` | RF-10, navegación |
 | `lib/ui/core/ui/editar_sesion.dart` | Modificar | Lee el `status` de `ResultadoFormulario`. Mismos mensajes y mismo comportamiento | RF-9 |
-| `lib/ui/home/widgets/home_screen.dart` | Modificar | Mensaje al volver de registrar: "Sesión guardada" o el aviso de récord. Botón "Récords" debajo de "Calendario" | RF-10, RF-11, navegación |
+| `lib/ui/home/widgets/home_screen.dart` | Modificar | Mensaje al volver de registrar: "Sesión guardada" o el aviso de récord. Acceso "Récords" en la fila de accesos, junto a "Historial" y "Calendario" (spec 005, RF-9) | RF-10, RF-11, navegación |
 | `lib/ui/records/view_model/records_state.dart` | Crear | `@freezed RecordsState` | RF-1 a RF-7 |
 | `lib/ui/records/view_model/records_cubit.dart` | Crear | `cargar()`: `getSessions` → `calcularRecords` | RF-1 a RF-7 |
 | `lib/ui/records/widgets/records_screen.dart` | Crear | Los 4 récords, el aviso sin sesiones, el error y tocar un récord para editar su sesión | RF-1 a RF-9 |
@@ -122,7 +122,7 @@ devolver resultado
 - **Récords:**
   - ruta `RouteNames.records = '/records'` y su caso en `AppRouter`;
   - `registerFactory<RecordsCubit>`;
-  - en el inicio, `OutlinedButton.icon` "Récords" (icono `emoji_events`) debajo de "Calendario", con `_abrir(RouteNames.records)`, que recarga el inicio al volver.
+  - en el inicio, acceso "Récords" (icono `emoji_events_rounded`) en la fila de accesos, junto a "Historial" y "Calendario" (spec 005, RF-9), con `_abrir(RouteNames.records)`, que recarga el inicio al volver.
 
 ## 5. Cambios en drift
 Ninguno. `schemaVersion` sigue en 2.
@@ -209,6 +209,97 @@ Ninguno. `schemaVersion` sigue en 2.
   | 6 | "Récords" | Muestra los nuevos valores con la fecha de hoy (RF-5) |
   | 7 | Tocar "Mayor distancia" → cambiar a 14 km → Guardar | "Sesión actualizada" y sin aviso de récord; la distancia vuelve a 15 km de hace 5 días (RF-8, RF-9, RF-12) |
   | 8 | Tocar "Mayor pulso máximo" → Borrar → confirmar | "Sesión borrada"; el pulso vuelve a 150 ppm (RF-9) |
-  | 9 | Atrás | Vuelve al inicio, actualizado; botón "Récords" debajo de "Calendario" (navegación) |
+  | 9 | Atrás | Vuelve al inicio, actualizado; acceso "Récords" en la fila con "Historial" y "Calendario" (navegación) |
   | 10 | Historial y calendario → editar una sesión | "Sesión actualizada", igual que antes |
   | 11 | Revisar textos | En español: "32 km/h", "160 ppm" y las fechas (RC-3) |
+
+## 10. Interfaces para los tests
+
+Firmas públicas que **ya existen en el código** (añadidas el 2026-12-15 para los tests retroactivos). Solo firmas y contratos observables, sin la lógica. Lo que comparte con la spec 001 (`Session`, `SessionData`, `Result`, `AppDatabase`, `SessionRepository`, `SessionFormCubit`, `SessionFormState`, `ResultadoFormulario`, `SessionFormScreen`, `HistoryScreen` y los textos del formulario) está en `specs/001-registro-sesiones/plan.md`, §10; el inicio (`HomeScreen`, `HomeCubit`, `HomeState` y su montaje), en `specs/002-rachas/plan.md`, §10.
+
+**Diferencias con las secciones 2 y 4 de este plan** (cambios de la spec 005): no existen `formatearVelocidadMax` ni `formatearPulso` (el valor se compone con `formatearEntero` y la unidad); los avisos usan `mostrarAviso` en lugar de un `SnackBar` directo. La posición del acceso "Récords" ya está corregida en las secciones 2 y 4 (`/sdd-change` del 2026-12-15).
+
+### domain
+```dart
+// lib/domain/models/record_personal.dart
+enum TipoRecord { tiempo, distancia, velocidadMax, pulsoMax } // orden de la spec
+
+const factory RecordPersonal({     // freezed
+  required TipoRecord tipo,
+  Session? sesion,                 // null = "Sin datos"; en un empate, la más antigua
+});
+
+// lib/domain/records_calculator.dart (funciones puras, sin "hoy")
+/// Siempre 4 récords, en el orden de TipoRecord.values. Desempate: menor `fecha`
+/// y, si coincide, menor `id`. Cada sesión compite por separado (no se suman días).
+List<RecordPersonal> calcularRecords(List<Session> sesiones);
+
+/// Récords que [nueva] supera estrictamente frente a [anteriores], en el orden
+/// de TipoRecord. Un tipo sin dato en ninguna anterior (o sin dato en la nueva)
+/// no cuenta. El tiempo se compara en segundos.
+List<TipoRecord> recordsBatidos(List<Session> anteriores, SessionData nueva);
+```
+
+### ui/records
+```dart
+// lib/ui/records/view_model/records_state.dart (freezed)
+enum RecordsStatus { loading, ready, error }
+const factory RecordsState({
+  RecordsStatus status = RecordsStatus.loading,
+  List<RecordPersonal> records = const [],   // los 4, en el orden de TipoRecord
+  bool sinSesiones = false,                  // true si getSessions() devolvió una lista vacía
+});
+
+// lib/ui/records/view_model/records_cubit.dart
+RecordsCubit({required SessionRepository sessionRepository});
+/// getSessions() → Ok: ready, records = calcularRecords(...), sinSesiones;
+/// Error: status error. Se puede llamar varias veces (recarga).
+Future<void> cargar();
+
+// lib/ui/records/widgets/records_screen.dart
+const RecordsScreen({super.key});  // lee el RecordsCubit del contexto
+```
+
+Ruta: `RouteNames.records = '/records'` (sin argumentos, `MaterialPageRoute<void>`). En `AppRouter` se crea con `BlocProvider(create: (_) => getIt<RecordsCubit>()..cargar(), child: const RecordsScreen())`.
+
+**Montaje de `RecordsScreen` en un test de widget:**
+- `MaterialApp(theme: AppTheme.light, …)` (`lib/ui/core/themes/app_theme.dart`): los avisos exigen la extensión de tema `ColoresApp`, que solo trae `AppTheme`.
+- Antes: `Intl.defaultLocale = 'es'` y `await initializeDateFormatting('es')`.
+- `BlocProvider<RecordsCubit>(create: (_) => RecordsCubit(sessionRepository: repo)..cargar(), child: const RecordsScreen())`.
+- Tocar un récord con valor llama a `editarSesion(context, sesion)` (`lib/ui/core/ui/editar_sesion.dart`), que hace `Navigator.pushNamed<ResultadoFormulario>(RouteNames.sessionForm, arguments: sesion)`. El test debe dar un `onGenerateRoute` que construya esa ruta como `AppRouter`, sin `getIt`: `MaterialPageRoute<ResultadoFormulario>(builder: (_) => BlocProvider(create: (_) => SessionFormCubit(sessionRepository: repo, original: settings.arguments as Session?), child: const SessionFormScreen()))`. Lo mismo para `RouteNames.records` si se parte del inicio.
+- Al volver del formulario, la pantalla muestra el aviso (`'Sesión actualizada'` o `'Sesión borrada'`) y llama a `cargar()`.
+
+**Textos de la pantalla de récords** (sin `Key`; el test los busca por texto):
+
+| Elemento | Texto |
+| --- | --- |
+| Título | `'Récords'` |
+| Nombres, en este orden de arriba abajo | `'Sesión más larga'`, `'Mayor distancia'`, `'Mayor velocidad máxima'`, `'Mayor pulso máximo'` |
+| Valor de tiempo | `formatearTiempo(tiempo)`, sin unidad (`'1:05:20'`) |
+| Valor de distancia | `'<formatearDecimal(distancia)> km'` (`'12,34 km'`, `'15 km'`) |
+| Valor de velocidad máxima | `'<formatearEntero(v)> km/h'` (`'32 km/h'`) |
+| Valor de pulso máximo | `'<formatearEntero(p)> ppm'` (`'160 ppm'`) |
+| Fecha del récord | `formatearFecha(sesion.fecha)` (`'sábado, 10 de octubre de 2026'`) |
+| Récord sin datos | `'Sin datos'` (sin valor, sin fecha, sin chevron y sin acción al tocarlo) |
+| Sin sesiones (encima de los récords) | `'Aún no hay récords. Registra tu primera sesión con «Registrar sesión» en el inicio.'` |
+| Error de carga (en lugar de los récords) | `'No se pudieron cargar los récords.'` |
+
+- El valor es un `Text.rich` con el número y la unidad en dos `TextSpan` (`'12,34'` + `' km'`): `find.text('12,34 km')` lo encuentra porque compara el texto plano completo.
+- Cada récord es una `Card` con un `InkWell` (con `onTap` solo si tiene sesión). Para tocar uno: `tester.tap(find.text('Mayor distancia'))`.
+- Un récord con valor muestra un icono `Icons.chevron_right_rounded`; uno sin datos, no.
+
+### Aviso de récord al registrar (inicio)
+- `SessionFormCubit.guardar()` en modo nuevo: lee `getSessions()` antes de `addSession` y, si se guarda bien, emite `status: guardada` con `recordsBatidos: recordsBatidos(anteriores, datos)`. Si falla esa lectura previa, guarda igual y emite `guardada` con `recordsBatidos` vacío. Si falla `addSession`, `status: error` (RC-1) y `recordsBatidos` vacío. En modo edición (`original != null`), `recordsBatidos` siempre vacío.
+- `SessionFormScreen` se cierra con `ResultadoFormulario(status:, recordsBatidos:)`.
+- El inicio, al volver con `status: guardada`, muestra con `mostrarAviso` (`lib/ui/core/ui/aviso.dart`, un `SnackBar` con icono; ámbar y trofeo si hay récord):
+
+| `recordsBatidos` | Texto |
+| --- | --- |
+| `[]` | `'Sesión guardada'` |
+| `[distancia]` | `'Sesión guardada. ¡Nuevo récord de distancia!'` |
+| `[tiempo, distancia, pulsoMax]` | `'Sesión guardada. ¡Nuevos récords de tiempo, distancia y pulso máximo!'` |
+
+  Nombres: `'tiempo'`, `'distancia'`, `'velocidad máxima'`, `'pulso máximo'`, unidos con `', '` y `' y '` antes del último.
+- El inicio abre la pantalla de récords con el acceso `'Récords'` (`Navigator.pushNamed(RouteNames.records)`) y recarga al volver.
+
+**Nota para el montaje:** para forzar el fallo de RF-7, el test puede usar un fake escrito a mano (`implements SessionRepository`) cuyo `getSessions()` devuelva `Result.error(...)`; para el fallo de guardado, uno cuyo `addSession` devuelva `Result.error(...)`. Para CA-25, uno cuyo `getSessions()` devuelva `Result.error(...)` y que delegue `addSession` (y el resto, incluido `getTrainedDays()` del inicio) en el repositorio real.

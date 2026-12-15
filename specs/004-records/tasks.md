@@ -1,5 +1,5 @@
 # Tareas 004 — Récords personales
-Estado: aprobada
+Estado: listo
 
 Spec: `spec.md` (aprobada) · Plan: `plan.md` (aprobado). Una tarea cada vez, en este orden.
 
@@ -62,7 +62,7 @@ No se crean tests (decisión del autor). No hay cambios en drift ni dependencias
     - el aviso "Aún no hay récords…" encima si no hay sesiones;
     - el mensaje de error de RF-7;
     - `onTap` solo en los récords con sesión → `editarSesion` y después `cargar()`.
-  - Botón "Récords" (`OutlinedButton.icon`, icono `emoji_events`) debajo de "Calendario", con `_abrir(RouteNames.records)`.
+  - Acceso "Récords" (icono `emoji_events_rounded`) en la fila de accesos, junto a "Historial" y "Calendario" (spec 005, RF-9), con `_abrir(RouteNames.records)`.
   - Hecho cuando:
     - en el móvil, con tus datos actuales:
       - Inicio → "Récords" muestra tus récords (o "Sin datos" en los opcionales que no tengas) con su fecha y su formato;
