@@ -4,7 +4,8 @@
 El rol sale del campo `agent_type` de la entrada del hook (nombre del subagente) o, en una sesión
 lanzada a mano, de la variable de entorno SDD_ROL:
 
-- QA (subagente `qa-aceptacion` o SDD_ROL=qa): solo escribe en test/acceptance/ y no lee lib/.
+- QA (subagente `qa-aceptacion` o SDD_ROL=qa): solo escribe archivos .dart dentro de una carpeta de spec
+  (test/acceptance/NNN-nombre/), solo con Write/Edit (no escribe desde la terminal) y no lee lib/.
 - Validador (subagente `validador` o SDD_ROL=validador): no escribe nada.
 - Cualquier otro (PM, Dev, sesión normal): no escribe en test/acceptance/.
 
@@ -30,7 +31,10 @@ ESCRITURA_BASH = re.compile(
     r'\bdart\s+(format|fix)\b|\bbuild_runner\b|\bpub\s+(get|add|upgrade|remove)\b|\bpython3?\b)'
 )
 LECTURA_CODIGO_BASH = re.compile(r'(^|[\s"\'=/])lib/')
-COMANDO_FLUTTER = re.compile(r'^\s*(flutter|dart)\s+(test|analyze|format)\b')
+COMANDO_FLUTTER = re.compile(r'^\s*flutter\s+(test|analyze)\b')
+FORMATO_ACEPTACION = re.compile(r'^\s*dart\s+format\s+((\./)?test/acceptance/\d{3}-[a-z0-9-]+/?\S*\s*)+$')
+CARPETA_SPEC = re.compile(r'^test/acceptance/\d{3}-[a-z0-9-]+/.+\.dart$')
+REDIRECCION_INOFENSIVA = re.compile(r'\d?>&\d|\d?>\s*/dev/null')
 
 
 def relativa(ruta: str, raiz: str) -> str:
@@ -43,6 +47,11 @@ def dentro(ruta: str, raiz: str, carpeta: str) -> bool:
         return False
     rel = relativa(ruta, raiz)
     return rel == carpeta or rel.startswith(carpeta + '/')
+
+
+def escribe(comando: str) -> bool:
+    """Patrón de escritura, sin contar redirecciones como 2>&1 o >/dev/null."""
+    return bool(ESCRITURA_BASH.search(REDIRECCION_INOFENSIVA.sub(' ', comando)))
 
 
 def bloquear(mensaje: str) -> None:
@@ -87,8 +96,11 @@ def main() -> None:
         en_aceptacion = dentro(ruta, raiz, ACEPTACION)
         if rol == 'validador':
             bloquear('Bloqueado: el validador no modifica archivos. Informa de lo que encuentres.')
-        if rol == 'qa' and not en_aceptacion:
-            bloquear('Bloqueado: QA solo escribe en test/acceptance/. No modifiques lib/, specs/ ni otros archivos.')
+        if rol == 'qa' and not CARPETA_SPEC.match(relativa(ruta, raiz) if ruta else ''):
+            bloquear(
+                'Bloqueado: QA solo escribe archivos .dart dentro de la carpeta de una spec '
+                '(test/acceptance/NNN-nombre/). No modifiques lib/, specs/, el README ni otros archivos.'
+            )
         if rol == 'otro' and en_aceptacion:
             bloquear(
                 'Bloqueado: test/acceptance/ solo lo escribe el rol QA (constitución, principio 7). '
@@ -107,11 +119,18 @@ def main() -> None:
 
     elif herramienta == 'Bash':
         comando = entrada.get('command', '')
-        if rol == 'validador' and ESCRITURA_BASH.search(comando):
+        if rol == 'validador' and escribe(comando):
             bloquear('Bloqueado: el validador solo ejecuta flutter test, flutter analyze y comandos de lectura.')
-        if rol == 'qa' and LECTURA_CODIGO_BASH.search(comando) and not COMANDO_FLUTTER.search(comando):
-            bloquear('Bloqueado: QA no lee lib/ desde la terminal. Usa las interfaces del plan.')
-        if rol == 'otro' and ACEPTACION in comando and ESCRITURA_BASH.search(comando):
+        permitido_qa = COMANDO_FLUTTER.search(comando) or FORMATO_ACEPTACION.match(comando)
+        if rol == 'qa' and not permitido_qa:
+            if LECTURA_CODIGO_BASH.search(comando):
+                bloquear('Bloqueado: QA no lee lib/ desde la terminal. Usa las interfaces del plan.')
+            if escribe(comando):
+                bloquear(
+                    'Bloqueado: QA no escribe desde la terminal. Crea y edita los tests con Write/Edit; '
+                    'en la terminal solo flutter test, flutter analyze y dart format test/acceptance/NNN-nombre/.'
+                )
+        if rol == 'otro' and ACEPTACION in comando and escribe(comando):
             bloquear(
                 'Bloqueado: este comando parece modificar test/acceptance/, que solo toca el rol QA '
                 '(constitución, principio 7). Para ejecutar los tests usa "flutter test".'
