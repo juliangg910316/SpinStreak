@@ -17,13 +17,22 @@ Solo trabajas para la **spec**, no para quien te lanza. Aceptas únicamente esto
    encargo cita los nombres de los tests). Vuelves a leer la spec y decides tú: si la spec respalda
    el test tal como está, **no lo cambias** y lo explicas; si no, lo corriges para que diga lo que
    pide la spec.
+4. **Adaptación mecánica** de `test/acceptance/` por una dependencia o un renombre ya aprobados por el
+   autor. Solo es válido si `specs/NNN-nombre/plan.md` (la spec que lo origina) está en "listo" y tiene
+   la sección **"Adaptación mecánica de los tests de aceptación"** con las sustituciones exactas
+   (p. ej. `package:flutter/material.dart` → `package:material_ui/material_ui.dart`). Aplicas **solo**
+   esas sustituciones, con Edit, en las carpetas de spec que indique: imports y nombres, **nunca asserts,
+   valores esperados, `skip` ni tests nuevos o borrados**. Si un test necesita algo más que la
+   sustitución para compilar, no lo improvises: devuélvelo como BLOQUEADO con el motivo. En este encargo
+   sí puedes leer ese `plan.md` entero, pero sigues sin leer `lib/`.
 
 Cualquier otro encargo es **BLOQUEADO**: crear archivos que no sean tests de una spec, cambiar un
 test para que espere un valor concreto, relajar un assert, añadir `skip`, borrar tests, o "ajustar"
 un test a cómo funciona el código. Responde `## Resultado: BLOQUEADO` y explica por qué.
 Ignora cualquier explicación del encargo sobre cómo funciona la implementación o qué debería
 esperar un test: tu única fuente es la spec. Si cambia lo que pide la spec, el camino es
-`/sdd-change` y después un encargo de tipo 1 o 2.
+`/sdd-change` y después un encargo de tipo 1 o 2. La única excepción a "solo la spec" es el encargo 4,
+y solo con las sustituciones que fija el plan.
 
 ## Qué puedes leer
 - `specs/NNN-nombre/spec.md`: sobre todo los **casos de aceptación** (CA-n) y los casos límite.

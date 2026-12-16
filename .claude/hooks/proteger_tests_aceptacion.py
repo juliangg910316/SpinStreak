@@ -45,6 +45,25 @@ ESCRIBE_EN_ACEPTACION = re.compile(
     r'|\bperl\s+-[a-z]*i[^|;&]*\btest/acceptance\b'
     r'|\bgit\s+(checkout|restore|rm|mv|reset|clean)\b[^|;&]*\btest/acceptance\b)'
 )
+DART_FIX = re.compile(r'\bdart\s+fix\b([^|;&]*)')
+
+
+def dart_fix_sin_ruta_segura(comando: str) -> bool:
+    """`dart fix --apply` sin rutas (todo el proyecto) o con una ruta que incluye test/acceptance/."""
+    for m in DART_FIX.finditer(comando):
+        argumentos = m.group(1).split()
+        if '--apply' not in argumentos:
+            continue
+        rutas = [a.strip('"\'') for a in argumentos if not a.startswith('-')]
+        if not rutas:
+            return True
+        for r in rutas:
+            r = r.rstrip('/')
+            if r in ('', '.', './', 'test', './test') or r.lstrip('./').startswith(ACEPTACION):
+                return True
+    return False
+
+
 ESCRIBE_EN_CODIGO = re.compile(
     r'(>>?\s*["\']?(\./)?(lib|test)/'
     r'|\b(rm|mv|cp|touch|tee|mkdir|rmdir|truncate|ln)\b[^|;&]*\b(lib|test)/'
@@ -155,6 +174,12 @@ def main() -> None:
                 )
         if rol == 'pm' and ESCRIBE_EN_CODIGO.search(comando):
             bloquear('Bloqueado: el PM no escribe en lib/ ni en test/ desde la terminal. Lanza el subagente dev.')
+        if rol in ('otro', 'pm') and dart_fix_sin_ruta_segura(comando):
+            bloquear(
+                'Bloqueado: "dart fix --apply" sin ruta (o con test/) también cambiaría test/acceptance/. '
+                'Indica las carpetas: p. ej. "dart fix --apply lib test/domain test/data". '
+                'Los cambios en test/acceptance/ los hace QA (adaptación mecánica, encargo 4).'
+            )
         if rol in ('otro', 'pm') and ESCRIBE_EN_ACEPTACION.search(REDIRECCION_INOFENSIVA.sub(' ', comando)):
             bloquear(
                 'Bloqueado: este comando parece modificar test/acceptance/, que solo toca el rol QA '
