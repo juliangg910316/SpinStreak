@@ -2,7 +2,7 @@
 /// corrección de un récord y la navegación (CA-12 a CA-18, CA-24 y CA-29).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spin_streak/domain/models/session.dart';
 

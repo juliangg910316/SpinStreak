@@ -47,15 +47,9 @@ jobs:
             | xargs dart format --output=none --set-exit-if-changed
 
       - name: Análisis estático (flutter analyze)
-        # Errores y warnings hacen fallar el paso. Los "info" también, salvo deprecated_member_use:
-        # esos avisos vienen del propio SDK (MEMORY.md) y quitarlos exige una dependencia nueva.
-        run: |
-          set -o pipefail
-          flutter analyze --no-fatal-infos | tee analyze.txt
-          if grep -E '^\s*info •' analyze.txt | grep -v 'deprecated_member_use'; then
-            echo "::error::flutter analyze tiene avisos (info) además de los deprecated_member_use del SDK"
-            exit 1
-          fi
+        # Cualquier aviso hace fallar el paso, incluidos los "info" (la constitución, principio 6,
+        # no admite avisos; los de obsolescencia del SDK se resolvieron con material_ui y cupertino_ui).
+        run: flutter analyze
 
       - name: Tests (flutter test)
         run: flutter test

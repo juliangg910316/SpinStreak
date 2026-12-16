@@ -2,7 +2,7 @@
 /// cualquier pantalla: el historial y el calendario (spec 003, RF-11).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/session.dart';
 import '../../../routing/route_names.dart';

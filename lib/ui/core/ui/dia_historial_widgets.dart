@@ -4,7 +4,7 @@
 /// dentro de una tarjeta.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/dia_historial.dart';
 import '../../../domain/models/session.dart';

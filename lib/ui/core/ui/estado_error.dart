@@ -3,7 +3,7 @@
 /// sin botón de reintentar.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EstadoError extends StatelessWidget {
   const EstadoError(this.texto, {super.key});

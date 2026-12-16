@@ -4,7 +4,7 @@
 /// La nota no tiene ayuda: no es un parámetro de la bici.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/session_validator.dart';
 

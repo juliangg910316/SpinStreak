@@ -31,7 +31,7 @@ paths:
 
 - `setState` para estado de negocio (solo para estado efímero de UI, p. ej. un campo de texto).
 - Mutar el estado actual o emitir el mismo objeto modificado.
-- Pasar `BuildContext` al Cubit o importar `package:flutter/material.dart` en él.
+- Pasar `BuildContext` al Cubit o importar `package:material_ui/material_ui.dart` en él.
 - Emitir después de `close()` (comprobar `isClosed` en callbacks asíncronos largos).
 - Cubits que se llaman entre sí; coordinar a través del repositorio.
 - Suscribirse a streams del repositorio o de drift (`watch()`): las vistas se recargan tras cada acción.

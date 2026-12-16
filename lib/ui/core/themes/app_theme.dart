@@ -6,7 +6,7 @@
 /// en [ColoresApp]. `MaterialApp` elige el modo según el del móvil.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'colores_app.dart';
 import 'dimens.dart';
