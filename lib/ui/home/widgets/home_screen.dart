@@ -4,7 +4,7 @@
 ///
 /// Solo pinta el estado de [HomeCubit]; el `BlocProvider` lo crea el router.
 /// Desde aquí se registra una sesión y se abren el historial (spec 001) y el
-/// calendario (spec 003) y los récords (spec 004). La
+/// calendario (spec 003), los récords (spec 004) y la evolución (spec 009). La
 /// racha se recarga al volver de otra pantalla y al volver la app al primer
 /// plano (RF-6, RF-13).
 library;
@@ -167,31 +167,27 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _Acceso(
-                      icono: Icons.history_rounded,
-                      etiqueta: 'Historial',
-                      onTap: () => _abrir(RouteNames.history),
-                    ),
+              _CuadriculaAccesos(
+                accesos: [
+                  _Acceso(
+                    icono: Icons.history_rounded,
+                    etiqueta: 'Historial',
+                    onTap: () => _abrir(RouteNames.history),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _Acceso(
-                      icono: Icons.calendar_month_rounded,
-                      etiqueta: 'Calendario',
-                      onTap: () => _abrir(RouteNames.calendar),
-                    ),
+                  _Acceso(
+                    icono: Icons.calendar_month_rounded,
+                    etiqueta: 'Calendario',
+                    onTap: () => _abrir(RouteNames.calendar),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _Acceso(
-                      icono: Icons.emoji_events_rounded,
-                      etiqueta: 'Récords',
-                      onTap: () => _abrir(RouteNames.records),
-                    ),
+                  _Acceso(
+                    icono: Icons.emoji_events_rounded,
+                    etiqueta: 'Récords',
+                    onTap: () => _abrir(RouteNames.records),
+                  ),
+                  _Acceso(
+                    icono: Icons.insights_rounded,
+                    etiqueta: 'Evolución',
+                    onTap: () => _abrir(RouteNames.evolution),
                   ),
                 ],
               ),
@@ -229,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Abre una pantalla secundaria (historial, calendario o récords) y, al volver,
+  /// Abre una pantalla secundaria (historial, calendario, récords o evolución) y, al volver,
   /// recarga la racha (pudo editarse o borrarse alguna sesión).
   Future<void> _abrir(String ruta) async {
     final cubit = context.read<HomeCubit>();
@@ -450,6 +446,37 @@ class _Contador extends StatelessWidget {
 }
 
 /// Acceso a una pantalla secundaria bajo "Explorar" (spec 005, RF-9).
+/// Accesos en filas de 3 columnas (spec 009, Navegación): la última fila se
+/// completa con huecos para que todos midan lo mismo.
+class _CuadriculaAccesos extends StatelessWidget {
+  const _CuadriculaAccesos({required this.accesos});
+
+  static const _columnas = 3;
+
+  final List<Widget> accesos;
+
+  @override
+  Widget build(BuildContext context) {
+    final filas = <Widget>[];
+    for (var i = 0; i < accesos.length; i += _columnas) {
+      final fila = accesos.skip(i).take(_columnas).toList();
+      if (filas.isNotEmpty) filas.add(const SizedBox(height: 12));
+      filas.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var c = 0; c < _columnas; c++) ...[
+              if (c > 0) const SizedBox(width: 12),
+              Expanded(child: c < fila.length ? fila[c] : const SizedBox()),
+            ],
+          ],
+        ),
+      );
+    }
+    return Column(children: filas);
+  }
+}
+
 class _Acceso extends StatelessWidget {
   const _Acceso({
     required this.icono,
