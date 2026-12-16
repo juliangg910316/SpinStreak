@@ -5,6 +5,7 @@ disable-model-invocation: true
 ---
 
 Usa la skill sdd. No escribas tú los tests: los escribe el subagente `qa-aceptacion`.
+Solo el PM puede lanzarlo (`claude --agent pm`, o una sesión con `SDD_ROL=pm`): en otra sesión el hook lo bloquea.
 
 1. Si specs/$0/spec.md no está "aprobada" ni "implementada", para y avísame.
 2. Si la spec no tiene casos de aceptación o plan.md no tiene la sección "Interfaces para los
