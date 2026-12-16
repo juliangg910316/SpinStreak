@@ -92,7 +92,9 @@ void main() {
       expect(compartir.llamadas, 1);
       expect(compartir.nombre, 'rueda-viva-2026-12-16.csv');
       expect(compartir.mimeType, 'text/csv');
-      expect(compartir.contenido, csvS1S2);
+      // Se comparan los bytes: utf8.decode quita el BOM inicial y la spec
+      // exige que el archivo empiece por él (UTF-8 con BOM).
+      expect(compartir.bytes, utf8.encode(csvS1S2));
 
       await tocar(tester, find.text(botonJson));
       expect(compartir.llamadas, 2);
