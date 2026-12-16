@@ -1,9 +1,10 @@
 # MEMORY.md -- Rueda Viva (SpinStreak)
 
 ## Estado actual (2026-12-16)
+- **Specs 008 (exportar copia CSV/JSON con `share_plus`) y 009 (evolución semanal/mensual) validadas, pendientes del recorrido manual del autor**; luego, estado `implementada` y un único PR de la rama `fase4-v2`.
 - **Specs 001 a 007 `implementadas`**, todas con tests de aceptación en `test/acceptance/` (001–004; 007), validadas y con el recorrido manual del autor. El detalle de cada una está en `specs/NNN-*/`.
   - MVP: 001 registro, 002 rachas, 003 calendario, 004 récords (5, con calorías desde la Fase 2). 005 diseño "Fuego" (claro/oscuro, Figtree + Bricolage). 006 nombre "Rueda Viva" y logo (iconos con `tool/generar_iconos.sh --instalar`). 007 migración a `material_ui`/`cupertino_ui` (Fase 3).
-- Plan de agentes en Orca: Fases 0 a 3 hechas (tests activados y protegidos por hook, tests retroactivos, récord de calorías, migración). 155 tests; `flutter analyze` sin avisos y el CI tampoco tolera `info`.
+- Plan de agentes en Orca: Fases 0 a 4 hechas (Fase 4: 12 tareas con workers de Orca en paralelo, 2 rondas de validación) (tests activados y protegidos por hook, tests retroactivos, récord de calorías, migración). 250 tests; `flutter analyze` sin avisos y el CI tampoco tolera `info`.
 - BD en `schemaVersion` 2. Android: Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20. Flutter 3.50.2 (local y CI).
 - En el móvil está la APK **release** (instalada desde cero el 2026-10-16); para leer la BD por `adb` hay que instalar la debug.
 - Diseño de referencia: https://claude.ai/artifact/Lb8Ea2k8nbwZStQ324fmuc.
@@ -19,6 +20,8 @@
 - RC-3 también cubre los textos propios de Flutter: traducciones de `material_ui` (`SpinStreakApp.localizationsDelegates`), `locale: es`.
 - SDD: el autor solo aprueba la spec; plan y tareas pasan a `listo` salvo excepciones de la skill `sdd`. Tests de aceptación por QA (no lee `lib/`), validador de solo lectura, Dev con Sonnet. Solo el PM actualiza `MEMORY.md` (evita choques entre ramas).
 - Tests sin dependencias nuevas: `flutter_test`, fakes a mano, drift en memoria.
+- Inicio: accesos en cuadrícula de 3 columnas (Historial, Calendario, Récords / Evolución, Exportar copia).
+- Copia: el formato del archivo es fijo (sin `intl`); CSV para Excel español (BOM, `;`, coma decimal, `\r\n`); JSON con desfase por fecha y km enteros sin `.0`. Importar queda para otra spec.
 - Calendario con cuadrícula propia (sin `table_calendar`). v2: evolución semanal/mensual y diferencia de odómetro.
 
 ## Errores a evitar
@@ -32,5 +35,11 @@
 - Con BD de prueba cargadas por `cargar_bd.sh` se perdieron escrituras (causa sin identificar; en el uso normal la app guarda bien). Leer el archivo tras cada escritura para detectarlo.
 - Si una tarea solo se puede probar desde una pantalla que aún no existe, decidir con el autor si se pospone la comprobación.
 
+- Orca: `worker-start --worktree new-child` parte de **master**, no de la rama del PM: la tarea del worker debe empezar con `git merge --ff-only <rama del PM>` (y `flutter pub get`). Integrar con `--no-ff` si la rama del PM avanzó.
+- El hook bloquea cualquier comando Bash que cite la ruta de aceptación (también informes de `worker_done` y `dart format` con ruta absoluta): parafrasear o usar ruta relativa.
+- `utf8.decode` quita el BOM: comparar bytes. En el plan, no dar recetas de test que no se hayan comprobado.
+- Un Dev cambió el plan sin preguntar (selector visible sin sesiones); era el plan el que contradecía la spec. Revisar el diff de cada worker antes de integrar.
+- CA-33 de 003 falló una vez con todos los tests juntos (intermitente); solo pasa siempre.
+
 ## Próximos pasos
-- Sin spec en curso. Pendiente decidir con el autor la siguiente fase del plan de agentes (p. ej. tareas en paralelo con workers de Orca).
+- Recorrido manual del autor de 008 y 009 → `implementada` → PR único. Riesgo conocido: menú Compartir en iPad sin `sharePositionOrigin`.

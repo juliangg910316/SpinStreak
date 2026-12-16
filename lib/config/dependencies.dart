@@ -7,10 +7,14 @@ library;
 
 import 'package:get_it/get_it.dart';
 
+import '../data/repositories/backup_repository.dart';
 import '../data/repositories/session_repository.dart';
 import '../data/services/database/app_database.dart';
+import '../data/services/share/share_service.dart';
 import '../domain/models/session.dart';
+import '../ui/backup/view_model/backup_cubit.dart';
 import '../ui/calendar/view_model/calendar_cubit.dart';
+import '../ui/evolution/view_model/evolution_cubit.dart';
 import '../ui/history/view_model/history_cubit.dart';
 import '../ui/home/view_model/home_cubit.dart';
 import '../ui/records/view_model/records_cubit.dart';
@@ -25,8 +29,15 @@ void setupDependencies() {
     ..registerLazySingleton<SessionRepository>(
       () => SessionRepository(database: getIt()),
     )
+    ..registerLazySingleton<ShareService>(ShareService.new)
+    ..registerLazySingleton<BackupRepository>(
+      () => BackupRepository(shareService: getIt()),
+    )
     // Cubits: uno nuevo por pantalla; BlocProvider se encarga de cerrarlo.
     ..registerFactory<HomeCubit>(() => HomeCubit(sessionRepository: getIt()))
+    ..registerFactory<BackupCubit>(
+      () => BackupCubit(sessionRepository: getIt(), backupRepository: getIt()),
+    )
     ..registerFactory<HistoryCubit>(
       () => HistoryCubit(sessionRepository: getIt()),
     )
@@ -35,6 +46,9 @@ void setupDependencies() {
     )
     ..registerFactory<RecordsCubit>(
       () => RecordsCubit(sessionRepository: getIt()),
+    )
+    ..registerFactory<EvolutionCubit>(
+      () => EvolutionCubit(sessionRepository: getIt()),
     )
     // Formulario: `param1` es la sesión a editar, o null para una nueva.
     ..registerFactoryParam<SessionFormCubit, Session?, void>(
