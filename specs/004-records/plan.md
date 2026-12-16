@@ -1,6 +1,8 @@
 # Plan 004 — Récords personales
 Estado: listo
 
+> **Cambio del 2026-12-16 (récord de calorías, de 4 a 5 récords):** las secciones 1 a 9 describen la implementación original de 4 récords. El cambio está en la **sección 11**, y la sección 10 ("Interfaces para los tests") ya refleja los 5 récords.
+
 Spec: `specs/004-records/spec.md` (aprobada). Respeta `docs/constitution.md` y las capas de `AGENTS.md` (`ui` → `domain` → `data`). **Sin dependencias nuevas** y **sin cambios en las tablas de drift**.
 
 ## 1. Qué ya existe en el código
@@ -222,7 +224,7 @@ Firmas públicas que **ya existen en el código** (añadidas el 2026-12-15 para 
 ### domain
 ```dart
 // lib/domain/models/record_personal.dart
-enum TipoRecord { tiempo, distancia, velocidadMax, pulsoMax } // orden de la spec
+enum TipoRecord { tiempo, distancia, calorias, velocidadMax, pulsoMax } // orden de la spec
 
 const factory RecordPersonal({     // freezed
   required TipoRecord tipo,
@@ -230,13 +232,14 @@ const factory RecordPersonal({     // freezed
 });
 
 // lib/domain/records_calculator.dart (funciones puras, sin "hoy")
-/// Siempre 4 récords, en el orden de TipoRecord.values. Desempate: menor `fecha`
+/// Siempre 5 récords, en el orden de TipoRecord.values. Desempate: menor `fecha`
 /// y, si coincide, menor `id`. Cada sesión compite por separado (no se suman días).
 List<RecordPersonal> calcularRecords(List<Session> sesiones);
 
 /// Récords que [nueva] supera estrictamente frente a [anteriores], en el orden
 /// de TipoRecord. Un tipo sin dato en ninguna anterior (o sin dato en la nueva)
-/// no cuenta. El tiempo se compara en segundos.
+/// no cuenta. El tiempo se compara en segundos; las calorías (obligatorias,
+/// enteras, 0 incluido) siempre tienen dato.
 List<TipoRecord> recordsBatidos(List<Session> anteriores, SessionData nueva);
 ```
 
@@ -246,7 +249,7 @@ List<TipoRecord> recordsBatidos(List<Session> anteriores, SessionData nueva);
 enum RecordsStatus { loading, ready, error }
 const factory RecordsState({
   RecordsStatus status = RecordsStatus.loading,
-  List<RecordPersonal> records = const [],   // los 4, en el orden de TipoRecord
+  List<RecordPersonal> records = const [],   // los 5, en el orden de TipoRecord
   bool sinSesiones = false,                  // true si getSessions() devolvió una lista vacía
 });
 
@@ -274,9 +277,10 @@ Ruta: `RouteNames.records = '/records'` (sin argumentos, `MaterialPageRoute<void
 | Elemento | Texto |
 | --- | --- |
 | Título | `'Récords'` |
-| Nombres, en este orden de arriba abajo | `'Sesión más larga'`, `'Mayor distancia'`, `'Mayor velocidad máxima'`, `'Mayor pulso máximo'` |
+| Nombres, en este orden de arriba abajo | `'Sesión más larga'`, `'Mayor distancia'`, `'Más calorías'`, `'Mayor velocidad máxima'`, `'Mayor pulso máximo'` |
 | Valor de tiempo | `formatearTiempo(tiempo)`, sin unidad (`'1:05:20'`) |
 | Valor de distancia | `'<formatearDecimal(distancia)> km'` (`'12,34 km'`, `'15 km'`) |
+| Valor de calorías | `'<formatearEntero(kcal)> kcal'` (`'500 kcal'`, `'1.200 kcal'`, `'0 kcal'`) |
 | Valor de velocidad máxima | `'<formatearEntero(v)> km/h'` (`'32 km/h'`) |
 | Valor de pulso máximo | `'<formatearEntero(p)> ppm'` (`'160 ppm'`) |
 | Fecha del récord | `formatearFecha(sesion.fecha)` (`'sábado, 10 de octubre de 2026'`) |
@@ -287,6 +291,8 @@ Ruta: `RouteNames.records = '/records'` (sin argumentos, `MaterialPageRoute<void
 - El valor es un `Text.rich` con el número y la unidad en dos `TextSpan` (`'12,34'` + `' km'`): `find.text('12,34 km')` lo encuentra porque compara el texto plano completo.
 - Cada récord es una `Card` con un `InkWell` (con `onTap` solo si tiene sesión). Para tocar uno: `tester.tap(find.text('Mayor distancia'))`.
 - Un récord con valor muestra un icono `Icons.chevron_right_rounded`; uno sin datos, no.
+- Iconos de las tarjetas, en orden: `Icons.timer_outlined`, `Icons.route_rounded`, `Icons.bolt_rounded` (calorías), `Icons.speed_rounded`, `Icons.monitor_heart_outlined`.
+- Con 5 tarjetas la lista (`ListView`) puede no caber en una pantalla de test pequeña: usar una pantalla alta o desplazar antes de buscar las últimas tarjetas.
 
 ### Aviso de récord al registrar (inicio)
 - `SessionFormCubit.guardar()` en modo nuevo: lee `getSessions()` antes de `addSession` y, si se guarda bien, emite `status: guardada` con `recordsBatidos: recordsBatidos(anteriores, datos)`. Si falla esa lectura previa, guarda igual y emite `guardada` con `recordsBatidos` vacío. Si falla `addSession`, `status: error` (RC-1) y `recordsBatidos` vacío. En modo edición (`original != null`), `recordsBatidos` siempre vacío.
@@ -298,8 +304,71 @@ Ruta: `RouteNames.records = '/records'` (sin argumentos, `MaterialPageRoute<void
 | `[]` | `'Sesión guardada'` |
 | `[distancia]` | `'Sesión guardada. ¡Nuevo récord de distancia!'` |
 | `[tiempo, distancia, pulsoMax]` | `'Sesión guardada. ¡Nuevos récords de tiempo, distancia y pulso máximo!'` |
+| `[calorias]` | `'Sesión guardada. ¡Nuevo récord de calorías!'` |
+| `[tiempo, distancia, calorias, pulsoMax]` | `'Sesión guardada. ¡Nuevos récords de tiempo, distancia, calorías y pulso máximo!'` |
 
-  Nombres: `'tiempo'`, `'distancia'`, `'velocidad máxima'`, `'pulso máximo'`, unidos con `', '` y `' y '` antes del último.
+  Nombres: `'tiempo'`, `'distancia'`, `'calorías'`, `'velocidad máxima'`, `'pulso máximo'`, unidos con `', '` y `' y '` antes del último.
 - El inicio abre la pantalla de récords con el acceso `'Récords'` (`Navigator.pushNamed(RouteNames.records)`) y recarga al volver.
 
 **Nota para el montaje:** para forzar el fallo de RF-7, el test puede usar un fake escrito a mano (`implements SessionRepository`) cuyo `getSessions()` devuelva `Result.error(...)`; para el fallo de guardado, uno cuyo `addSession` devuelva `Result.error(...)`. Para CA-25, uno cuyo `getSessions()` devuelva `Result.error(...)` y que delegue `addSession` (y el resto, incluido `getTrainedDays()` del inicio) en el repositorio real.
+
+## 11. Cambio del 2026-12-16: récord de calorías (de 4 a 5 récords)
+
+Spec: `/sdd-change` aprobado el 2026-12-16 (RF-1, RF-4, RF-10, la tabla de definiciones, los formatos, los casos límite y CA-26 a CA-30). **Sin dependencias nuevas, sin cambios en drift** (`calorias` ya es una columna obligatoria, spec 001) y sin cambios de arquitectura.
+
+### 11.1 Qué ya existe
+- `Session.calorias` y `SessionData.calorias` (`int`, obligatorio, 0 a 5.000).
+- `formatearEntero` (separador de miles con `intl`): da `'1.200'`.
+- Todo el flujo de 4 récords: `calcularRecords`/`recordsBatidos` recorren `TipoRecord.values`, así que basta con añadir el tipo y su valor; `RecordsScreen` y el aviso del inicio usan `switch` exhaustivos sobre `TipoRecord`, así que el compilador señala cada sitio que hay que tocar.
+
+### 11.2 Archivos que cambian
+| Archivo | Cambio | RF |
+| --- | --- | --- |
+| `lib/domain/models/record_personal.dart` | `TipoRecord.calorias` entre `distancia` y `velocidadMax`; comentario "cinco récords" | RF-1, RF-10 |
+| `lib/domain/records_calculator.dart` | `_valor` recibe `calorias` (`int`, nunca null) y devuelve `TipoRecord.calorias => calorias`; `_valorDe` y `recordsBatidos` le pasan `sesion.calorias` / `nueva.calorias`; comentarios "cinco" | RF-1 a RF-6, RF-10, RF-11 |
+| `lib/ui/records/widgets/records_screen.dart` | Caso `TipoRecord.calorias => ('Más calorías', Icons.bolt_rounded)` y valor `(formatearEntero(sesion.calorias), 'kcal')`. La lista ya es un `ListView` (desplazable) | RF-1, RF-2, RNF, caso límite de la pantalla |
+| `lib/ui/home/widgets/home_screen.dart` | Nombre `TipoRecord.calorias => 'calorías'` en el mensaje del aviso | RF-10 |
+| `test/domain/records_calculator_test.dart` (nuevo, de quien implementa) | Tests unitarios de calorías en `calcularRecords` y `recordsBatidos` (tests primero) | RF-1, RF-6, RF-10, RF-11 |
+
+`build_runner`: no hace falta (un valor nuevo de un `enum` no cambia el código generado de `RecordPersonal`), pero se ejecuta si `flutter analyze` lo pide.
+
+### 11.3 Algoritmo (cambio)
+```text
+valor(tipo, tiempo, distancia, calorias, velocidadMax?, pulsoMax?) → num?
+  tiempo        → tiempo en segundos
+  distancia     → distancia
+  calorias      → calorias            // nunca null: toda sesión compite
+  velocidadMax  → velocidadMax (puede ser null)
+  pulsoMax      → pulsoMax (puede ser null)
+```
+`calcularRecords` y `recordsBatidos` no cambian: el empate (menor `fecha`, después menor `id`), el "estrictamente mayor" y el "sin previo no avisa" ya cubren las calorías. Con todas las sesiones a 0 kcal, el récord es la más antigua (0 kcal, no "Sin datos"); una nueva de 0 kcal no bate porque `0 > previo` es falso.
+
+### 11.4 Decisiones
+| Decisión | Alternativa descartada | Por qué |
+| --- | --- | --- |
+| Valor de calorías con `formatearEntero` + `'kcal'` en dos partes | `formatearKcal` (un único texto `'500 kcal'`) | `_Valor` pinta número y unidad por separado (valor grande, unidad pequeña, spec 005 RF-29), igual que km/h y ppm. El texto plano resultante es el mismo que en el historial |
+| `Icons.bolt_rounded` | `Icons.local_fire_department_rounded` | Decisión del autor en la spec: la llama es el símbolo de la racha |
+| `TipoRecord.calorias` en medio del `enum` | Al final | La spec fija el orden tiempo, distancia, calorías, velocidad máxima, pulso máximo; el orden del `enum` es el de pantalla y aviso |
+
+### 11.5 Casos de aceptación que cambian (los cambia QA, autorizado por el autor al aprobar la spec)
+CA-1, CA-2, CA-3, CA-7, CA-8, CA-11 a CA-14 se actualizan; CA-26 a CA-30 son nuevos. Las sesiones nuevas de los tests deben tener menos de 500 kcal salvo que el caso diga otra cosa.
+
+### 11.6 Cobertura
+| Requisito | Dónde |
+| --- | --- |
+| RF-1, RF-2, RF-6 | `TipoRecord.calorias` + `_valor` + fila "Más calorías" con fecha (CA-1, CA-12, CA-26) |
+| RF-3 | Sin cambio: las calorías nunca son null (CA-2, CA-13) |
+| RF-4 | 5 "Sin datos" con la lista vacía (CA-3, CA-14) |
+| RF-5 | Sin cambio: recálculo con `cargar()` (CA-27) |
+| RF-10, RF-11 | `recordsBatidos` con calorías + nombre "calorías" en el inicio (CA-7, CA-8, CA-11, CA-28, CA-30) |
+| RNF formato e icono | `formatearEntero` + `'kcal'`, `Icons.bolt_rounded` (CA-29) |
+| RC-3 | Textos en español; separador de miles con `intl` |
+
+### 11.7 Verificación
+- Tests de aceptación de `test/acceptance/004-records/` en verde (los actualizados y CA-26 a CA-30), y el resto de `flutter test`.
+- `dart format .` sin cambios y `flutter analyze` sin avisos nuevos.
+- **Recorrido manual del autor** (simulador de iOS o Android, con sus datos actuales; no hace falta BD de prueba):
+  1. Inicio → "Récords": cinco tarjetas en el orden tiempo, distancia, **Más calorías** (icono de rayo, "N kcal" y fecha), velocidad máxima y pulso máximo; se llega a todas desplazando si no caben.
+  2. Tocar "Más calorías" → se abre "Editar sesión" de esa sesión; "Atrás" no cambia nada.
+  3. Registrar una sesión con más calorías que el récord y el resto de valores bajos → "Sesión guardada. ¡Nuevo récord de calorías!" en ámbar con trofeo; en "Récords", "Más calorías" con la fecha de hoy.
+  4. Borrar esa sesión desde "Récords" → "Sesión borrada" y el récord vuelve al anterior.

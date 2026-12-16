@@ -24,7 +24,7 @@ final DateTime instanteS2 = DateTime(2026, 10, 9, 10);
 /// Instante de registro de S3: sábado 10 de octubre de 2026, 18:30.
 final DateTime instanteS3 = hoy;
 
-/// S1: 1:05:20, 12,34 km, sin velocidad máxima ni pulso.
+/// S1: 1:05:20, 12,34 km, 500 kcal, sin velocidad máxima ni pulso.
 const SessionData datosS1 = SessionData(
   tiempo: Duration(hours: 1, minutes: 5, seconds: 20),
   distancia: 12.34,
@@ -32,7 +32,7 @@ const SessionData datosS1 = SessionData(
   odometro: 1000,
 );
 
-/// S2: 0:30:00, 10 km, velocidad máxima 32, pulso 160.
+/// S2: 0:30:00, 10 km, 300 kcal, velocidad máxima 32, pulso 160.
 const SessionData datosS2 = SessionData(
   tiempo: Duration(minutes: 30),
   distancia: 10,
@@ -42,7 +42,7 @@ const SessionData datosS2 = SessionData(
   pulsoMax: 160,
 );
 
-/// S3: 0:20:00, 8 km, velocidad máxima 32, pulso 140.
+/// S3: 0:20:00, 8 km, 200 kcal, velocidad máxima 32, pulso 140.
 const SessionData datosS3 = SessionData(
   tiempo: Duration(minutes: 20),
   distancia: 8,

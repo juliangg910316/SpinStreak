@@ -248,6 +248,7 @@ String _textoGuardada(List<TipoRecord> batidos) {
       switch (tipo) {
         TipoRecord.tiempo => 'tiempo',
         TipoRecord.distancia => 'distancia',
+        TipoRecord.calorias => 'calorías',
         TipoRecord.velocidadMax => 'velocidad máxima',
         TipoRecord.pulsoMax => 'pulso máximo',
       },
