@@ -7,7 +7,8 @@ lanzada a mano, de la variable de entorno SDD_ROL:
 - QA (subagente `qa-aceptacion` o SDD_ROL=qa): solo escribe archivos .dart dentro de una carpeta de spec
   (test/acceptance/NNN-nombre/), solo con Write/Edit (no escribe desde la terminal) y no lee lib/.
 - Validador (subagente `validador` o SDD_ROL=validador): no escribe nada.
-- Cualquier otro (PM, Dev, sesión normal): no escribe en test/acceptance/.
+- PM (agente de sesión `pm`, con claude --agent pm, o SDD_ROL=pm): no escribe en lib/ ni en test/.
+- Dev (subagente `dev`) y cualquier otro (sesión normal): no escribe en test/acceptance/.
 
 Edit/Write/MultiEdit/NotebookEdit y Read/Grep/Glob se comprueban por ruta. En Bash la comprobación
 es aproximada (patrones de escritura o lectura); la revisión del validador cubre el resto.
@@ -22,6 +23,7 @@ ACEPTACION = 'test/acceptance'
 CODIGO = 'lib'
 ROLES_QA = {'qa-aceptacion', 'qa'}
 ROLES_VALIDADOR = {'validador'}
+ROLES_PM = {'pm'}
 
 ESCRITURA = ('Edit', 'Write', 'MultiEdit', 'NotebookEdit')
 LECTURA = ('Read', 'Grep', 'Glob')
@@ -35,6 +37,20 @@ COMANDO_FLUTTER = re.compile(r'^\s*flutter\s+(test|analyze)\b')
 FORMATO_ACEPTACION = re.compile(r'^\s*dart\s+format\s+((\./)?test/acceptance/\d{3}-[a-z0-9-]+/?\S*\s*)+$')
 CARPETA_SPEC = re.compile(r'^test/acceptance/\d{3}-[a-z0-9-]+/.+\.dart$')
 REDIRECCION_INOFENSIVA = re.compile(r'\d?>&\d|\d?>\s*/dev/null')
+# Comandos que escriben con una ruta de test/acceptance/ como destino (no basta con mencionarla).
+ESCRIBE_EN_ACEPTACION = re.compile(
+    r'(>>?\s*["\']?(\./)?test/acceptance\b'
+    r'|\b(rm|mv|cp|touch|tee|mkdir|rmdir|truncate|ln)\b[^|;&]*\btest/acceptance\b'
+    r'|\bsed\s+-i[^|;&]*\btest/acceptance\b'
+    r'|\bperl\s+-[a-z]*i[^|;&]*\btest/acceptance\b'
+    r'|\bgit\s+(checkout|restore|rm|mv|reset|clean)\b[^|;&]*\btest/acceptance\b)'
+)
+ESCRIBE_EN_CODIGO = re.compile(
+    r'(>>?\s*["\']?(\./)?(lib|test)/'
+    r'|\b(rm|mv|cp|touch|tee|mkdir|rmdir|truncate|ln)\b[^|;&]*\b(lib|test)/'
+    r'|\bsed\s+-i[^|;&]*\b(lib|test)/'
+    r'|\bgit\s+(checkout|restore|rm|mv|reset|clean)\b[^|;&]*\b(lib|test)/)'
+)
 
 
 def relativa(ruta: str, raiz: str) -> str:
@@ -67,6 +83,8 @@ def rol_actual(datos: dict) -> str:
         return 'qa'
     if nombre in ROLES_VALIDADOR:
         return 'validador'
+    if nombre in ROLES_PM:
+        return 'pm'
     return 'otro'
 
 
@@ -101,6 +119,11 @@ def main() -> None:
                 'Bloqueado: QA solo escribe archivos .dart dentro de la carpeta de una spec '
                 '(test/acceptance/NNN-nombre/). No modifiques lib/, specs/, el README ni otros archivos.'
             )
+        if rol == 'pm' and (dentro(ruta, raiz, CODIGO) or dentro(ruta, raiz, 'test')):
+            bloquear(
+                'Bloqueado: el PM no escribe código ni tests (lib/, test/). Lanza el subagente dev '
+                'para el código o qa-aceptacion para los tests de aceptación.'
+            )
         if rol == 'otro' and en_aceptacion:
             bloquear(
                 'Bloqueado: test/acceptance/ solo lo escribe el rol QA (constitución, principio 7). '
@@ -130,7 +153,9 @@ def main() -> None:
                     'Bloqueado: QA no escribe desde la terminal. Crea y edita los tests con Write/Edit; '
                     'en la terminal solo flutter test, flutter analyze y dart format test/acceptance/NNN-nombre/.'
                 )
-        if rol == 'otro' and ACEPTACION in comando and escribe(comando):
+        if rol == 'pm' and ESCRIBE_EN_CODIGO.search(comando):
+            bloquear('Bloqueado: el PM no escribe en lib/ ni en test/ desde la terminal. Lanza el subagente dev.')
+        if rol in ('otro', 'pm') and ESCRIBE_EN_ACEPTACION.search(REDIRECCION_INOFENSIVA.sub(' ', comando)):
             bloquear(
                 'Bloqueado: este comando parece modificar test/acceptance/, que solo toca el rol QA '
                 '(constitución, principio 7). Para ejecutar los tests usa "flutter test".'

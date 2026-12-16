@@ -24,7 +24,7 @@ flutter run
 - La fila de drift es `SessionRow`; el modelo de dominio es `Session`.
 
 ## Forma de trabajar
-- **Spec-Driven Development** (skill `sdd`, comandos `/sdd-*`): spec → clarificación → plan → tareas → tests de aceptación (`/sdd-tests`, subagente `qa-aceptacion`) → implementación (una tarea cada vez, tests primero) → validación (`/sdd-validate`, subagente `validador`). **El autor solo aprueba la spec**; lo demás sigue sin parar salvo las excepciones de la skill `sdd`. Al final, informe de validación y pruebas manuales del autor. Las correcciones sin cambio de comportamiento se hacen directamente.
+- **Spec-Driven Development** (skill `sdd`, comandos `/sdd-*`): spec → clarificación → plan → tareas → tests de aceptación (`/sdd-tests`, subagente `qa-aceptacion`) → implementación (una tarea cada vez, tests primero) → validación (`/sdd-validate`, subagente `validador`). **El autor solo aprueba la spec**; lo demás sigue sin parar salvo las excepciones de la skill `sdd`. Al final, informe de validación y pruebas manuales del autor. Roles en `.claude/agents/`: PM (`claude --agent pm`), `qa-aceptacion`, `dev` y `validador`. Las correcciones sin cambio de comportamiento se hacen directamente.
 - Al terminar: resumen breve, cómo probarlo y decisiones que deba revisar el autor.
 
 ## Límites
