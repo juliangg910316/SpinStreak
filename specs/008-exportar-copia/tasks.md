@@ -8,7 +8,7 @@ Orden y paralelismo (workers de Orca): T1 y T2 en paralelo (y con 009-T1/T3); T3
   - Tests: `test/data/repositories/backup_repository_test.dart` con un `ShareService` falso: compartido → `Ok(true)`, cerrado → `Ok(false)`, excepción → `Error`.
   - Hecho cuando: tests de la tarea en verde y `flutter build apk --debug` compila (el plugin se integra en Android).
 
-- [ ] **T2. `FormatoCopia`, `nombreArchivoCopia` y `generarCsv`.** RF-4, RF-8, RF-9
+- [x] **T2. `FormatoCopia`, `nombreArchivoCopia` y `generarCsv`.** RF-4, RF-8, RF-9
   - Archivos: `lib/domain/models/formato_copia.dart`, `lib/domain/backup_export.dart`.
   - Tests: `test/domain/backup_export_test.dart`: BOM, cabecera, `\r\n`, decimales (`10`, `10,5`, `12,34`, `1234,5`), opcionales vacíos, escapado de `;`, comillas y saltos de línea, emojis, orden por fecha e id.
   - Hecho cuando: tests de la tarea y CA-8, CA-9, CA-10 (y la parte CSV de CA-12) de aceptación en verde.
