@@ -69,7 +69,7 @@ Guion de rango: `–` (U+2013, guion medio). Si cruza meses, con espacios alrede
 
 ### Pantalla (`EvolutionScreen`)
 - `AppBar(title: Text('Evolución'))`.
-- `loading` → `CircularProgressIndicator`; `error` → `EstadoError('No se pudo cargar la evolución.')`; `ready` + `sinSesiones` → `TarjetaAviso` con el texto de RF-9, sin selector ni lista.
+- `loading` → `CircularProgressIndicator`; `error` → `EstadoError('No se pudo cargar la evolución.')`; `ready` + `sinSesiones` → el selector (RF-1) y, en lugar de la lista, `TarjetaAviso` con el texto de RF-9 (corregido tras 009-T6: la spec solo sustituye la lista).
 - `ready` con sesiones: `SegmentedButton<TipoPeriodo>` con los segmentos `'Semanas'` y `'Meses'` arriba y debajo un `ListView` con una `Card` por periodo (en el orden de la lista): título (`tituloPeriodo`) y cinco datos: `formatearKmTotal`, `formatearTiempo`, `formatearKcal`, `formatearSesiones`, `formatearDias`. Cada dato es un `Text` con el texto completo (p. ej. `'15,25 km'`), sin `Text.rich`.
 - Periodo a cero (`sesiones == 0`): la tarjeta entera con `Opacity(opacity: 0.55)` (RNF: atenuado, pero legible).
 - Diseño spec 005: mismos márgenes (`Dimens.margen`) y tarjetas que "Récords", sin el acento de la racha. Icono del acceso: `Icons.insights_rounded`.
