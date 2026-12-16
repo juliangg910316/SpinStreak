@@ -1,0 +1,61 @@
+# CI de Rueda Viva: la misma verificación que exige la constitución (principio 6) en cada PR.
+# El job "Verificación" es el que se marca como status check obligatorio en el ruleset de master.
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificacion:
+    name: Verificación
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # La misma versión que en el Mac (`flutter --version`). Al actualizar Flutter en local, cámbiala aquí.
+          flutter-version: 3.50.2
+          cache: true
+
+      - name: SQLite para drift en memoria
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev
+
+      - name: Dependencias
+        run: |
+          flutter --version
+          flutter pub get
+
+      - name: Formato (dart format)
+        # Los archivos generados (*.g.dart, *.freezed.dart) los formatea su generador: se excluyen.
+        run: |
+          git ls-files '*.dart' | grep -v -E '\.(g|freezed)\.dart$' \
+            | xargs dart format --output=none --set-exit-if-changed
+
+      - name: Análisis estático (flutter analyze)
+        # Errores y warnings hacen fallar el paso. Los "info" también, salvo deprecated_member_use:
+        # esos avisos vienen del propio SDK (MEMORY.md) y quitarlos exige una dependencia nueva.
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos | tee analyze.txt
+          if grep -E '^\s*info •' analyze.txt | grep -v 'deprecated_member_use'; then
+            echo "::error::flutter analyze tiene avisos (info) además de los deprecated_member_use del SDK"
+            exit 1
+          fi
+
+      - name: Tests (flutter test)
+        run: flutter test

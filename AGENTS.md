@@ -33,7 +33,7 @@ flutter run
 - **Nunca:** tocar `test/acceptance/` si no eres el rol QA (subagente `qa-aceptacion`), editar `*.g.dart` ni `*.freezed.dart` a mano, añadir backend o HTTP, permitir fechas pasadas, hacer commits sin que se pida.
 
 ## Verificación
-- `dart format .` sin cambios, `flutter analyze` sin errores ni avisos y `flutter test` en verde; si cambian tablas, migración + `build_runner`; si cambia una clase `@freezed`, `build_runner`.
+- `dart format .` sin cambios, `flutter analyze` sin errores ni avisos y `flutter test` en verde; en cada PR lo comprueba también GitHub Actions (`.github/workflows/ci.yml`, job "Verificación"); si cambian tablas, migración + `build_runner`; si cambia una clase `@freezed`, `build_runner`.
 - Recorrido manual en un emulador, simulador o dispositivo (Android o iOS) con `flutter run`.
 
 ## Memoria
