@@ -3,7 +3,7 @@ Estado: listo
 
 Orden y paralelismo (workers de Orca): T1 y T3 en paralelo; T2 tras T1; T4 tras T2; T5 tras T3 y T4; T6 tras T5. Archivos compartidos con la spec 008: `lib/utils/formatters.dart` (T3), rutas y DI (T5) e inicio (T6): las tareas de la 008 que los tocan van después.
 
-- [ ] **T1. Modelo `TotalesPeriodo` y `calcularEvolucion`.** RF-2, RF-3, RF-5, RF-6, RF-7
+- [x] **T1. Modelo `TotalesPeriodo` y `calcularEvolucion`.** RF-2, RF-3, RF-5, RF-6, RF-7
   - Archivos: `lib/domain/models/totales_periodo.dart` (+ `build_runner`), `lib/domain/evolution_calculator.dart` (solo `calcularEvolucion`).
   - Tests: `test/domain/evolution_calculator_test.dart`: sin sesiones, solo hoy, huecos con ceros, semana que cruza año, varias sesiones el mismo día, sesión del 25 oct 2026 a las 0:30 (cambio de hora), semanas y meses.
   - Hecho cuando: los tests de la tarea y CA-1 a CA-6 de `test/acceptance/009-evolucion/` (cálculo) en verde.
