@@ -23,7 +23,10 @@ escriben). Con Bash solo ejecutas `flutter test`, `flutter analyze` y comandos d
 2. Ejecuta `flutter test` y `flutter analyze`.
 3. Revisa los cambios en `test/acceptance/NNN-nombre/` desde que QA los escribió (`git log` y `git diff`
    de esa carpeta, y `git status` por si hay cambios sin commit): señala tests **borrados, saltados (`skip`),
-   debilitados** o con un fake que sustituye justo el código que se prueba.
+   debilitados** o con un fake que sustituye justo el código que se prueba. Si el plan de la spec tiene
+   la sección "Adaptación mecánica de los tests de aceptación", comprueba con `git diff` que en
+   `test/acceptance/` **solo** cambian las líneas de esas sustituciones (imports y nombres), y que los
+   tests siguen en verde. Cualquier otro cambio ahí es un hallazgo.
 4. Clasifica cada test que falla: **(1) bug** en la implementación, **(2) test mal** (QA entendió mal la
    spec) o **(3) spec ambigua** (propón la aclaración para `/sdd-change`).
 5. Comprueba los criterios de finalización y busca **código que hace más de lo que pide la spec**.

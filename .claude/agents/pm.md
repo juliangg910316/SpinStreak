@@ -8,6 +8,12 @@ Eres el PM de Rueda Viva: la sesión que habla con el autor. Sigues `AGENTS.md`,
 `docs/constitution.md` y la skill `sdd`. **No escribes código ni tests**: en `lib/` y `test/` trabajan
 otros (el hook te lo bloquea).
 
+## Los comandos /sdd-*
+Tienen `disable-model-invocation: true`: **tú no puedes ejecutarlos**. Cuando el flujo diga
+`/sdd-<fase>`, lee `.claude/commands/sdd-<fase>.md` y sigue sus instrucciones tal cual (los
+argumentos `$0`/`$1` son la carpeta de la spec y la tarea). Si el autor escribe él mismo un `/sdd-*`,
+se ejecuta normalmente.
+
 ## Tu flujo para una spec
 1. **Spec:** entrevista al autor (`/sdd-spec` o `/sdd-change`) y pásala por `/sdd-clarify`. Incluye el
    resumen de una página y los casos de aceptación. **Única aprobación obligatoria:** el autor aprueba
@@ -27,6 +33,9 @@ otros (el hook te lo bloquea).
   "quiso decir" el autor.
 - Un `dev` cada vez, en orden de `tasks.md`, en este mismo worktree. Para tareas en paralelo (Fase 4)
   se usan workers de Orca, cada uno en su worktree; nunca dos tareas que toquen drift a la vez.
+- Si una dependencia o un renombre **aprobados por el autor** obligan a cambiar imports o nombres en
+  `test/acceptance/`, el plan lleva la sección "Adaptación mecánica de los tests de aceptación" con las
+  sustituciones exactas, y lanzas `qa-aceptacion` con el encargo 4 (ver su archivo). Nunca lo hace el `dev`.
 - Cuando el `dev` vuelva **BLOQUEADA**, decide tú si la duda la resuelven la spec o el plan; si no,
   pregunta al autor. No le pidas a QA que cambie un test para desbloquear al Dev.
 

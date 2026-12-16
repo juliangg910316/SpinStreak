@@ -35,7 +35,7 @@ Aunque la spec esté aprobada, para y pregunta antes de:
 - **Modelos** (para ahorrar cuota): PM, QA y validador con **Opus** (`model: opus`); los **Dev con Sonnet** (`model: sonnet` en `dev.md`; worker de Orca con `--model sonnet`).
 - **`MEMORY.md` solo lo actualiza el PM** (al cerrar cada fase o spec). Así dos ramas en paralelo no chocan en ese archivo. Sin agente PM (sesión normal), lo actualiza esa sesión.
 - **Escalado:** si un Dev con Sonnet falla dos veces la misma tarea, o el validador encuentra el mismo bug en dos rondas, el PM repite esa tarea con Opus (parámetro de modelo de la herramienta Agent, o `orca orchestration worker-start --retry-of <dispatchId> --model opus`). El validador siempre usa Opus.
-- **QA trabaja para la spec, no para quien lo lanza:** solo acepta tres encargos (tests nuevos, tests retroactivos o revisar tests concretos que el validador clasificó como "test mal") y rechaza cualquier otro, como "cambia este test para que espere X". Si un test molesta a quien implementa, el camino es el validador o `/sdd-change`, nunca pedírselo a QA.
+- **QA trabaja para la spec, no para quien lo lanza:** solo acepta cuatro encargos (tests nuevos, tests retroactivos, revisar tests concretos que el validador clasificó como "test mal", o una **adaptación mecánica** de imports y nombres fijada en el plan tras una dependencia o un renombre aprobados por el autor) y rechaza cualquier otro, como "cambia este test para que espere X". Si un test molesta a quien implementa, el camino es el validador o `/sdd-change`, nunca pedírselo a QA.
 - Los subagentes empiezan sin la conversación. Al lanzarlos (herramienta Agent), pasa **solo rutas** de archivos y la tarea: nunca resúmenes ni lo que "quiso decir" el autor, porque les contagiarías tus puntos ciegos.
 - El hook `.claude/hooks/proteger_tests_aceptacion.py` impone los roles según el subagente (`agent_type`) o, en una sesión lanzada a mano, según `SDD_ROL` (`qa`, `validador` o `pm`): QA solo escribe archivos `.dart` en `test/acceptance/NNN-nombre/` con Write/Edit (nunca desde la terminal) y no lee `lib/`; el validador no escribe; el PM no escribe en `lib/` ni `test/`; el resto (Dev, sesión normal) no toca `test/acceptance/`.
 
@@ -79,6 +79,8 @@ Cada RF debe ser verificable: nada de "rápido", "intenso" o "bonito" sin un cri
 
 ## Plan (plan.md)
 `Estado: borrador` · Archivos y responsabilidades (respetando las capas de `AGENTS.md`: `ui` → `domain` → `data`) · Funciones puras en `lib/domain/` (con "hoy" como parámetro; también las validaciones) · Algoritmo en pseudocódigo · Interfaz (pantallas, Cubit y estado, ruta, navegación y registro en DI) · Cambios en tablas de drift: `schemaVersion` y migración que conserve los datos · Decisiones justificadas con su alternativa descartada · **Interfaces para los tests** · Estrategia de verificación. Indica qué RF cubre cada parte.
+
+**Adaptación mecánica de los tests de aceptación** (solo si una dependencia o un renombre aprobados por el autor obligan a cambiar imports o nombres en `test/acceptance/`): la lista exacta de sustituciones y las carpetas afectadas. La aplica QA (encargo 4), nunca el Dev; el validador comprueba que el diff de `test/acceptance/` no cambia nada más.
 
 **Interfaces para los tests:** las firmas públicas exactas que usarán los tests de aceptación (funciones de dominio con sus parámetros y tipos, constructores de modelos, métodos de repositorio, estados de Cubit, y los textos o `Key` de los widgets que el test busca). Es lo único del código que QA conoce: si falta algo, QA no puede escribir el test.
 
