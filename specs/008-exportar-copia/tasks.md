@@ -18,7 +18,7 @@ Orden y paralelismo (workers de Orca): T1 y T2 en paralelo (y con 009-T1/T3); T3
   - Tests: en `test/domain/backup_export_test.dart`: claves y tipos, `null` en opcionales, desfase calculado con `timeZoneOffset` (incluido `+00:00`), orden.
   - Hecho cuando: tests de la tarea y CA-11 y CA-12 de aceptación en verde.
 
-- [ ] **T4. `BackupState` y `BackupCubit`.** RF-1, RF-3 a RF-7
+- [x] **T4. `BackupState` y `BackupCubit`.** RF-1, RF-3 a RF-7
   - Archivos: `lib/ui/backup/view_model/backup_state.dart` (+ `build_runner`), `backup_cubit.dart`.
   - Tests: `test/ui/backup/view_model/backup_cubit_test.dart` con drift en memoria y un `BackupRepository` falso: ready/numSesiones, error de carga, exportar CSV y JSON (nombre y contenido), cerrado sin aviso, errores con aviso, doble llamada ignorada, sesiones intactas.
   - Hecho cuando: tests de la tarea en verde.
