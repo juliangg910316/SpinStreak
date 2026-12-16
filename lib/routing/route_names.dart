@@ -17,4 +17,7 @@ abstract final class RouteNames {
 
   /// Récords personales por sesión.
   static const records = '/records';
+
+  /// Evolución semanal y mensual.
+  static const evolution = '/evolution';
 }

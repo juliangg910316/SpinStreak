@@ -23,7 +23,7 @@ Orden y paralelismo (workers de Orca): T1 y T3 en paralelo; T2 tras T1; T4 tras 
   - Tests: `test/ui/evolution/view_model/evolution_cubit_test.dart` con drift en memoria y un fake que falla: ready con semanas y meses, sinSesiones, error, `cambiarTipo`.
   - Hecho cuando: tests de la tarea en verde.
 
-- [ ] **T5. `EvolutionScreen`, ruta y DI.** RF-1 a RF-5, RF-9, RF-10
+- [x] **T5. `EvolutionScreen`, ruta y DI.** RF-1 a RF-5, RF-9, RF-10
   - Archivos: `lib/ui/evolution/widgets/evolution_screen.dart`, `lib/routing/route_names.dart`, `lib/routing/app_router.dart`, `lib/config/dependencies.dart`.
   - Tests: `test/ui/evolution/widgets/evolution_screen_test.dart`: selector, datos de una tarjeta, periodo a cero atenuado, mensajes vacío y error.
   - Hecho cuando: tests de la tarea y CA-7, CA-8, CA-9, CA-11, CA-12 y CA-13 de aceptación en verde.

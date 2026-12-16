@@ -12,6 +12,8 @@ import '../config/dependencies.dart';
 import '../domain/models/session.dart';
 import '../ui/calendar/view_model/calendar_cubit.dart';
 import '../ui/calendar/widgets/calendar_screen.dart';
+import '../ui/evolution/view_model/evolution_cubit.dart';
+import '../ui/evolution/widgets/evolution_screen.dart';
 import '../ui/history/view_model/history_cubit.dart';
 import '../ui/history/widgets/history_screen.dart';
 import '../ui/home/view_model/home_cubit.dart';
@@ -60,6 +62,13 @@ abstract final class AppRouter {
           builder: (_) => BlocProvider(
             create: (_) => getIt<RecordsCubit>()..cargar(),
             child: const RecordsScreen(),
+          ),
+        ),
+        RouteNames.evolution => MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => BlocProvider(
+            create: (_) => getIt<EvolutionCubit>()..cargar(),
+            child: const EvolutionScreen(),
           ),
         ),
         _ => null,
