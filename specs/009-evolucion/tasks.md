@@ -28,7 +28,7 @@ Orden y paralelismo (workers de Orca): T1 y T3 en paralelo; T2 tras T1; T4 tras 
   - Tests: `test/ui/evolution/widgets/evolution_screen_test.dart`: selector, datos de una tarjeta, periodo a cero atenuado, mensajes vacío y error.
   - Hecho cuando: tests de la tarea y CA-7, CA-8, CA-9, CA-11, CA-12 y CA-13 de aceptación en verde.
 
-- [ ] **T6. Accesos del inicio en cuadrícula de 3 columnas y acceso "Evolución".** RF-1, RF-8, Navegación
+- [x] **T6. Accesos del inicio en cuadrícula de 3 columnas y acceso "Evolución".** RF-1, RF-8, Navegación
   - Archivos: `lib/ui/home/widgets/home_screen.dart`.
   - Tests: en el test de widget del inicio: los 4 accesos visibles en una pantalla de 360 dp de ancho, sin desbordamiento, y "Evolución" abre la pantalla.
   - Hecho cuando: tests de la tarea, CA-10 y CA-14 de aceptación y **todos** los de `test/acceptance/009-evolucion/` en verde; `flutter analyze` sin errores en `test/acceptance/009-evolucion/`.

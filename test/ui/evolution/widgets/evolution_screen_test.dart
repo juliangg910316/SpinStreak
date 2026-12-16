@@ -100,13 +100,15 @@ void main() {
     expect(find.text('0,00 km'), findsWidgets);
   });
 
-  testWidgets('sin sesiones muestra el mensaje y no el selector', (
-    tester,
-  ) async {
-    await montar(tester, const Result.ok(<Session>[]));
-    expect(find.textContaining('Aún no hay evolución'), findsOneWidget);
-    expect(find.text('Semanas'), findsNothing);
-  });
+  testWidgets(
+    'sin sesiones muestra el mensaje en lugar de la lista y mantiene el selector',
+    (tester) async {
+      await montar(tester, const Result.ok(<Session>[]));
+      expect(find.textContaining('Aún no hay evolución'), findsOneWidget);
+      expect(find.text('Semanas'), findsOneWidget);
+      expect(find.text('Esta semana'), findsNothing);
+    },
+  );
 
   testWidgets('si falla la carga muestra el error', (tester) async {
     await montar(tester, Result.error(Exception('fallo')));

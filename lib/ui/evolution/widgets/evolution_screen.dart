@@ -33,16 +33,6 @@ class EvolutionScreen extends StatelessWidget {
           EvolutionStatus.error => const EstadoError(
             'No se pudo cargar la evolución.',
           ),
-          // RF-9.
-          EvolutionStatus.ready when state.sinSesiones => const Padding(
-            padding: EdgeInsets.all(Dimens.margen),
-            child: TarjetaAviso(
-              icono: Icons.insights_rounded,
-              texto:
-                  'Aún no hay evolución que mostrar. Registra tu primera '
-                  'sesión con «Registrar sesión» en el inicio.',
-            ),
-          ),
           EvolutionStatus.ready => _Contenido(state: state),
         },
       ),
@@ -88,24 +78,40 @@ class _Contenido extends StatelessWidget {
             ),
           ),
         ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
-              Dimens.margen,
-              0,
-              Dimens.margen,
-              24,
+        // RF-9: el mensaje sustituye a la lista; el selector se mantiene.
+        if (state.sinSesiones)
+          const Padding(
+            padding: EdgeInsets.all(Dimens.margen),
+            child: TarjetaAviso(
+              icono: Icons.insights_rounded,
+              texto:
+                  'Aún no hay evolución que mostrar. Registra tu primera '
+                  'sesión con «Registrar sesión» en el inicio.',
             ),
-            itemCount: periodos.length,
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _TarjetaPeriodo(
-                periodo: periodos[i],
-                titulo: tituloPeriodo(periodos[i], tipo: state.tipo, hoy: hoy),
+          )
+        else
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                Dimens.margen,
+                0,
+                Dimens.margen,
+                24,
+              ),
+              itemCount: periodos.length,
+              itemBuilder: (context, i) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _TarjetaPeriodo(
+                  periodo: periodos[i],
+                  titulo: tituloPeriodo(
+                    periodos[i],
+                    tipo: state.tipo,
+                    hoy: hoy,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
