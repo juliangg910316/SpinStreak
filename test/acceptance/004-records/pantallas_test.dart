@@ -1,5 +1,5 @@
 /// Tests de aceptación de la spec 004 sobre la pantalla "Récords", la
-/// corrección de un récord y la navegación (CA-12 a CA-18 y CA-24).
+/// corrección de un récord y la navegación (CA-12 a CA-18, CA-24 y CA-29).
 library;
 
 import 'package:flutter/material.dart';
@@ -41,7 +41,7 @@ void main() {
       (await tester.runAsync(e.sesiones))!;
 
   group('Pantalla de récords', () {
-    testUi('CA-12 (RF-1, RF-2, RF-6): los cuatro récords de arriba abajo con '
+    testUi('CA-12 (RF-1, RF-2, RF-6): los cinco récords de arriba abajo con '
         'su valor y su fecha', (tester) async {
       await base(tester);
       await m.abrirRecords(tester);
@@ -61,6 +61,7 @@ void main() {
       }
       esperarRecord(nombreTiempo, '1:05:20', jueves8);
       esperarRecord(nombreDistancia, '12,34 km', jueves8);
+      esperarRecord(nombreCalorias, '500 kcal', jueves8);
       esperarRecord(nombreVelocidad, '32 km/h', viernes9);
       esperarRecord(nombrePulso, '160 ppm', viernes9);
       expect(find.text(msgSinRecords), findsNothing);
@@ -73,12 +74,13 @@ void main() {
 
       esperarRecord(nombreTiempo, '1:05:20', jueves8);
       esperarRecord(nombreDistancia, '12,34 km', jueves8);
+      esperarRecord(nombreCalorias, '500 kcal', jueves8);
       esperarSinDatos(nombreVelocidad);
       esperarSinDatos(nombrePulso);
       expect(find.text(msgSinRecords), findsNothing);
     });
 
-    testUi('CA-14 (RF-4): sin sesiones, el mensaje va encima de los cuatro '
+    testUi('CA-14 (RF-4): sin sesiones, el mensaje va encima de los cinco '
         'récords "Sin datos"', (tester) async {
       await m.abrirRecords(tester);
 
@@ -92,7 +94,7 @@ void main() {
         );
         esperarSinDatos(n);
       }
-      expect(find.text('Sin datos'), findsNWidgets(4));
+      expect(find.text('Sin datos'), findsNWidgets(5));
     });
 
     testWidgets('CA-15 (RF-7): si falla la carga se ve el error y ningún '
@@ -106,6 +108,16 @@ void main() {
       }
       expect(find.text('Sin datos'), findsNothing);
       expect(find.text(msgSinRecords), findsNothing);
+    });
+
+    testUi('CA-29 (RNF de formato): una única sesión de 1.200 kcal muestra '
+        '"1.200 kcal" con su fecha', (tester) async {
+      await tester.runAsync(
+        () => e.registrarEn(instanteS1, datosS1.copyWith(calorias: 1200)),
+      );
+      await m.abrirRecords(tester);
+
+      esperarRecord(nombreCalorias, '1.200 kcal', jueves8);
     });
   });
 

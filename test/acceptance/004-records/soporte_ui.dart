@@ -29,11 +29,13 @@ import 'soporte.dart';
 /// Nombres de los récords, de arriba abajo.
 const String nombreTiempo = 'Sesión más larga';
 const String nombreDistancia = 'Mayor distancia';
+const String nombreCalorias = 'Más calorías';
 const String nombreVelocidad = 'Mayor velocidad máxima';
 const String nombrePulso = 'Mayor pulso máximo';
 const List<String> nombresRecords = [
   nombreTiempo,
   nombreDistancia,
+  nombreCalorias,
   nombreVelocidad,
   nombrePulso,
 ];
@@ -62,7 +64,7 @@ Future<void> asentar(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-/// Pantalla grande para que quepan los cuatro récords y el formulario.
+/// Pantalla grande para que quepan los cinco récords y el formulario.
 void pantallaGrande(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 3200);
   tester.view.devicePixelRatio = 2.0;
@@ -217,7 +219,7 @@ void esperarRecord(String nombre, String valor, String fecha) {
 void esperarSinDatos(String nombre) {
   expect(tarjeta(nombre), findsOneWidget, reason: 'Tarjeta "$nombre"');
   expect(enTarjeta(nombre, 'Sin datos'), findsOneWidget, reason: nombre);
-  for (final unidad in ['km', 'km/h', 'ppm', '2026']) {
+  for (final unidad in ['km', 'kcal', 'km/h', 'ppm', '2026']) {
     expect(
       find.descendant(
         of: tarjeta(nombre),
@@ -272,18 +274,20 @@ Future<void> tocar(WidgetTester tester, Finder finder) async {
 
 /// Rellena el formulario abierto (nuevo) y pulsa "Guardar". El tiempo se
 /// fija con el Cubit del formulario (el selector se prueba en la spec 001).
+/// Si el caso no dice las calorías, son 300 (menos que las 500 de S1).
 Future<void> rellenarYGuardar(
   WidgetTester tester,
   Montaje m, {
   required Duration tiempo,
   required String distancia,
+  String calorias = '300',
   String? velocidadMax,
   String? pulsoMax,
 }) async {
   m.formCubit!.cambiarTiempo(tiempo);
   await asentar(tester);
   await escribir(tester, 'Distancia', distancia);
-  await escribir(tester, 'Calorías', '300');
+  await escribir(tester, 'Calorías', calorias);
   await escribir(tester, 'Odómetro', '1500');
   if (velocidadMax != null) {
     await escribir(tester, 'Velocidad máxima (opcional)', velocidadMax);

@@ -1,5 +1,5 @@
 /// Tests de aceptación de la spec 004 sobre el cálculo de los récords y los
-/// récords batidos (CA-1 a CA-11).
+/// récords batidos (CA-1 a CA-11 y CA-26 a CA-28).
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +16,7 @@ import 'soporte.dart';
 const List<TipoRecord> ordenSpec = [
   TipoRecord.tiempo,
   TipoRecord.distancia,
+  TipoRecord.calorias,
   TipoRecord.velocidadMax,
   TipoRecord.pulsoMax,
 ];
@@ -28,16 +29,18 @@ RecordPersonal recordDe(List<RecordPersonal> records, TipoRecord tipo) =>
 int? idDe(List<RecordPersonal> records, TipoRecord tipo) =>
     recordDe(records, tipo).sesion?.id;
 
-/// Datos de una sesión nueva para comprobar si bate récords.
+/// Datos de una sesión nueva para comprobar si bate récords. Si el caso no
+/// dice las calorías, son menos de 500 (no bate el récord de S1).
 SessionData nueva({
   required Duration tiempo,
   required double distancia,
+  int calorias = 400,
   int? velocidadMax,
   int? pulsoMax,
 }) => SessionData(
   tiempo: tiempo,
   distancia: distancia,
-  calorias: 400,
+  calorias: calorias,
   odometro: 1100,
   velocidadMax: velocidadMax,
   pulsoMax: pulsoMax,
@@ -50,7 +53,7 @@ void main() {
   tearDown(() => e.cerrar());
 
   group('Cálculo de los récords', () {
-    test('CA-1 (RF-1, RF-2, RF-6): cuatro récords en orden; empate de '
+    test('CA-1 (RF-1, RF-2, RF-6): cinco récords en orden; empate de '
         'velocidad máxima para la más antigua', () async {
       final b = await e.registrarBase();
       final sesiones = await e.sesiones();
@@ -61,6 +64,8 @@ void main() {
         expect(records.map((r) => r.tipo).toList(), ordenSpec);
         expect(idDe(records, TipoRecord.tiempo), b.s1.id);
         expect(idDe(records, TipoRecord.distancia), b.s1.id);
+        expect(idDe(records, TipoRecord.calorias), b.s1.id);
+        expect(recordDe(records, TipoRecord.calorias).sesion?.calorias, 500);
         expect(
           idDe(records, TipoRecord.velocidadMax),
           b.s2.id,
@@ -95,13 +100,19 @@ void main() {
       expect(records.map((r) => r.tipo).toList(), ordenSpec);
       expect(idDe(records, TipoRecord.tiempo), s1.id);
       expect(idDe(records, TipoRecord.distancia), otra.id);
+      expect(
+        idDe(records, TipoRecord.calorias),
+        s1.id,
+        reason: 'Las calorías son obligatorias: tienen sesión (500 > 350)',
+      );
       expect(recordDe(records, TipoRecord.velocidadMax).sesion, isNull);
       expect(recordDe(records, TipoRecord.pulsoMax).sesion, isNull);
     });
 
-    test('CA-3 (RF-4): sin sesiones, los cuatro récords están sin sesión', () {
+    test('CA-3 (RF-4): sin sesiones, los cinco récords están sin sesión', () {
       final records = calcularRecords(const <Session>[]);
       expect(records.map((r) => r.tipo).toList(), ordenSpec);
+      expect(records, hasLength(5));
       for (final r in records) {
         expect(r.sesion, isNull, reason: '${r.tipo}');
       }
@@ -167,11 +178,86 @@ void main() {
       );
       expect(recordDe(cubit.state.records, TipoRecord.pulsoMax).sesion, isNull);
     });
+
+    test('CA-26 (RF-1, RF-6): empate a 500 kcal, el récord de calorías es de '
+        'S1 (la más antigua)', () async {
+      await e.registrarEn(instanteS1, datosS1);
+      await e.registrarEn(
+        instanteS2,
+        nueva(
+          tiempo: const Duration(minutes: 30),
+          distancia: 10,
+          calorias: 500,
+        ),
+      );
+      final todas = await e.sesiones();
+      expect(todas, hasLength(2));
+      final s1 = todas.singleWhere((s) => s.fecha == instanteS1);
+
+      for (final lista in [todas, todas.reversed.toList()]) {
+        final records = calcularRecords(lista);
+        expect(idDe(records, TipoRecord.calorias), s1.id);
+        expect(
+          recordDe(records, TipoRecord.calorias).sesion?.fecha,
+          instanteS1,
+        );
+      }
+    });
+
+    test(
+      'CA-26 (caso límite): con solo sesiones de 0 kcal, el récord de '
+      'calorías tiene sesión (la más antigua), no está "Sin datos"',
+      () async {
+        await e.registrarEn(instanteS1, datosS1.copyWith(calorias: 0));
+        await e.registrarEn(instanteS2, datosS2.copyWith(calorias: 0));
+        final todas = await e.sesiones();
+        final s1 = todas.singleWhere((s) => s.fecha == instanteS1);
+
+        for (final lista in [todas, todas.reversed.toList()]) {
+          final records = calcularRecords(lista);
+          final calorias = recordDe(records, TipoRecord.calorias).sesion;
+          expect(calorias, isNotNull, reason: '0 kcal es un récord válido');
+          expect(calorias?.id, s1.id);
+          expect(calorias?.calorias, 0);
+        }
+      },
+    );
+
+    test('CA-27 (RF-5): borrar S1 pasa el récord de calorías a S2; editar S3 '
+        'a 350 kcal lo pasa a S3', () async {
+      final b = await e.registrarBase();
+      final cubit = RecordsCubit(sessionRepository: e.repo);
+      addTearDown(cubit.close);
+
+      await cubit.cargar();
+      expect(cubit.state.status, RecordsStatus.ready);
+      expect(idDe(cubit.state.records, TipoRecord.calorias), b.s1.id);
+
+      valorDe(await e.repo.deleteSession(b.s1.id));
+      await cubit.cargar();
+      expect(cubit.state.status, RecordsStatus.ready);
+      expect(idDe(cubit.state.records, TipoRecord.calorias), b.s2.id);
+      expect(
+        recordDe(cubit.state.records, TipoRecord.calorias).sesion?.calorias,
+        300,
+      );
+
+      valorDe(
+        await e.repo.updateSession(b.s3.id, datosS3.copyWith(calorias: 350)),
+      );
+      await cubit.cargar();
+      expect(cubit.state.status, RecordsStatus.ready);
+      expect(idDe(cubit.state.records, TipoRecord.calorias), b.s3.id);
+      expect(
+        recordDe(cubit.state.records, TipoRecord.calorias).sesion?.calorias,
+        350,
+      );
+    });
   });
 
   group('Récords batidos', () {
-    test('CA-7 (RF-10): bate tiempo, distancia y pulso; la velocidad máxima '
-        'empata y no cuenta', () async {
+    test('CA-7 (RF-10): bate tiempo, distancia y pulso; las calorías (400 < '
+        '500) y la velocidad máxima (empata) no cuentan', () async {
       await e.registrarBase();
       final anteriores = await e.sesiones();
       final batidos = recordsBatidos(
@@ -179,6 +265,7 @@ void main() {
         nueva(
           tiempo: const Duration(hours: 1, minutes: 10),
           distancia: 13,
+          calorias: 400,
           velocidadMax: 32,
           pulsoMax: 170,
         ),
@@ -190,7 +277,7 @@ void main() {
       ]);
     });
 
-    test('CA-8 (RF-10): bate los cuatro, en el orden de la tabla', () async {
+    test('CA-8 (RF-10): bate los cinco, en el orden de la tabla', () async {
       await e.registrarBase();
       final anteriores = await e.sesiones();
       final batidos = recordsBatidos(
@@ -198,6 +285,7 @@ void main() {
         nueva(
           tiempo: const Duration(hours: 1, minutes: 10),
           distancia: 13,
+          calorias: 600,
           velocidadMax: 33,
           pulsoMax: 170,
         ),
@@ -263,6 +351,7 @@ void main() {
         nueva(
           tiempo: const Duration(hours: 1, minutes: 5, seconds: 20),
           distancia: 12.34,
+          calorias: 500,
           velocidadMax: 32,
           pulsoMax: 160,
         ),
@@ -278,9 +367,32 @@ void main() {
         nueva(
           tiempo: const Duration(minutes: 10),
           distancia: 5,
+          calorias: 100,
           velocidadMax: 20,
           pulsoMax: 100,
         ),
+      );
+      expect(batidos, isEmpty);
+    });
+
+    test('CA-28 (RF-10): 0:10:00, 5 km y 501 kcal, sin opcionales, solo bate '
+        'calorías', () async {
+      await e.registrarBase();
+      final anteriores = await e.sesiones();
+      final batidos = recordsBatidos(
+        anteriores,
+        nueva(tiempo: const Duration(minutes: 10), distancia: 5, calorias: 501),
+      );
+      expect(batidos, [TipoRecord.calorias]);
+    });
+
+    test('CA-28 (caso límite): 0:10:00, 5 km y 0 kcal, sin opcionales, no '
+        'bate ninguno', () async {
+      await e.registrarBase();
+      final anteriores = await e.sesiones();
+      final batidos = recordsBatidos(
+        anteriores,
+        nueva(tiempo: const Duration(minutes: 10), distancia: 5, calorias: 0),
       );
       expect(batidos, isEmpty);
     });

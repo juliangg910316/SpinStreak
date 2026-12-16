@@ -7,9 +7,9 @@ import 'session.dart';
 
 part 'record_personal.freezed.dart';
 
-/// Los cuatro récords, en el orden en que se muestran y se nombran (RF-1,
+/// Los cinco récords, en el orden en que se muestran y se nombran (RF-1,
 /// RF-10).
-enum TipoRecord { tiempo, distancia, velocidadMax, pulsoMax }
+enum TipoRecord { tiempo, distancia, calorias, velocidadMax, pulsoMax }
 
 @freezed
 abstract class RecordPersonal with _$RecordPersonal {

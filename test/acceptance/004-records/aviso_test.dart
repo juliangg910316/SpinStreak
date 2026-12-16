@@ -1,5 +1,5 @@
 /// Tests de aceptación de la spec 004 sobre el aviso de récord al registrar
-/// una sesión desde el inicio (CA-19 a CA-23 y CA-25).
+/// una sesión desde el inicio (CA-19 a CA-23, CA-25 y CA-30).
 library;
 
 import 'package:flutter/material.dart';
@@ -113,6 +113,51 @@ void main() {
     expect(find.byType(TextField), findsNothing, reason: 'Vuelve al inicio');
     expect(
       find.text('Sesión guardada. ¡Nuevo récord de distancia!'),
+      findsOneWidget,
+    );
+    expect(find.text('Sesión guardada'), findsNothing);
+  });
+
+  testUi('CA-30 (RF-10): 0:10:00, 5 km y 600 kcal, sin opcionales, avisa del '
+      'récord de calorías', (tester) async {
+    await base(tester);
+    await abrirRegistro(tester);
+    await rellenarYGuardar(
+      tester,
+      m,
+      tiempo: const Duration(minutes: 10),
+      distancia: '5',
+      calorias: '600',
+    );
+
+    expect(find.byType(TextField), findsNothing, reason: 'Vuelve al inicio');
+    expect(
+      find.text('Sesión guardada. ¡Nuevo récord de calorías!'),
+      findsOneWidget,
+    );
+    expect(find.text('Sesión guardada'), findsNothing);
+    expect(await sesiones(tester), hasLength(4));
+  });
+
+  testUi('CA-30 (RF-10): 1:10:00, 13 km, 600 kcal y pulso 170 nombra las '
+      'calorías tras la distancia', (tester) async {
+    await base(tester);
+    await abrirRegistro(tester);
+    await rellenarYGuardar(
+      tester,
+      m,
+      tiempo: const Duration(hours: 1, minutes: 10),
+      distancia: '13',
+      calorias: '600',
+      pulsoMax: '170',
+    );
+
+    expect(find.byType(TextField), findsNothing, reason: 'Vuelve al inicio');
+    expect(
+      find.text(
+        'Sesión guardada. ¡Nuevos récords de tiempo, distancia, calorías y '
+        'pulso máximo!',
+      ),
       findsOneWidget,
     );
     expect(find.text('Sesión guardada'), findsNothing);

@@ -101,6 +101,7 @@ class _TarjetaRecord extends StatelessWidget {
     final (nombre, icono) = switch (record.tipo) {
       TipoRecord.tiempo => ('Sesión más larga', Icons.timer_outlined),
       TipoRecord.distancia => ('Mayor distancia', Icons.route_rounded),
+      TipoRecord.calorias => ('Más calorías', Icons.bolt_rounded),
       TipoRecord.velocidadMax => (
         'Mayor velocidad máxima',
         Icons.speed_rounded,
@@ -193,6 +194,7 @@ class _Valor extends StatelessWidget {
     switch (tipo) {
       TipoRecord.tiempo => (formatearTiempo(sesion.tiempo), ''),
       TipoRecord.distancia => (formatearDecimal(sesion.distancia), 'km'),
+      TipoRecord.calorias => (formatearEntero(sesion.calorias), 'kcal'),
       TipoRecord.velocidadMax => switch (sesion.velocidadMax) {
         final v? => (formatearEntero(v), 'km/h'),
         null => ('', ''),

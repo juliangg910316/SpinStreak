@@ -8,7 +8,7 @@ import 'models/record_personal.dart';
 import 'models/session.dart';
 import 'models/session_data.dart';
 
-/// Los cuatro récords de [sesiones], en el orden de [TipoRecord] (RF-1 a
+/// Los cinco récords de [sesiones], en el orden de [TipoRecord] (RF-1 a
 /// RF-6). Si dos sesiones empatan, gana la más antigua (menor `fecha` y,
 /// si coincide, menor `id`).
 List<RecordPersonal> calcularRecords(List<Session> sesiones) => [
@@ -29,6 +29,7 @@ List<TipoRecord> recordsBatidos(List<Session> anteriores, SessionData nueva) {
       tipo,
       tiempo: nueva.tiempo,
       distancia: nueva.distancia,
+      calorias: nueva.calorias,
       velocidadMax: nueva.velocidadMax,
       pulsoMax: nueva.pulsoMax,
     );
@@ -70,20 +71,23 @@ num? _valorDe(TipoRecord tipo, Session sesion) => _valor(
   tipo,
   tiempo: sesion.tiempo,
   distancia: sesion.distancia,
+  calorias: sesion.calorias,
   velocidadMax: sesion.velocidadMax,
   pulsoMax: sesion.pulsoMax,
 );
 
-/// Valor de [tipo]; el tiempo, en segundos. `null` si el dato opcional falta.
+/// Valor de [tipo]; el tiempo, en segundos. `null` si el dato opcional falta (las calorías nunca faltan).
 num? _valor(
   TipoRecord tipo, {
   required Duration tiempo,
   required double distancia,
+  required int calorias,
   required int? velocidadMax,
   required int? pulsoMax,
 }) => switch (tipo) {
   TipoRecord.tiempo => tiempo.inSeconds,
   TipoRecord.distancia => distancia,
+  TipoRecord.calorias => calorias,
   TipoRecord.velocidadMax => velocidadMax,
   TipoRecord.pulsoMax => pulsoMax,
 };

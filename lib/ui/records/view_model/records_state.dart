@@ -14,7 +14,7 @@ abstract class RecordsState with _$RecordsState {
   const factory RecordsState({
     @Default(RecordsStatus.loading) RecordsStatus status,
 
-    /// Los cuatro récords, en el orden de `TipoRecord` (RF-1).
+    /// Los cinco récords, en el orden de `TipoRecord` (RF-1).
     @Default([]) List<RecordPersonal> records,
 
     /// No hay ninguna sesión (RF-4).

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RecordsState {
 
- RecordsStatus get status;/// Los cuatro récords, en el orden de `TipoRecord` (RF-1).
+ RecordsStatus get status;/// Los cinco récords, en el orden de `TipoRecord` (RF-1).
  List<RecordPersonal> get records;/// No hay ninguna sesión (RF-4).
  bool get sinSesiones;
 /// Create a copy of RecordsState
@@ -220,9 +220,9 @@ class _RecordsState implements RecordsState {
   
 
 @override@JsonKey() final  RecordsStatus status;
-/// Los cuatro récords, en el orden de `TipoRecord` (RF-1).
+/// Los cinco récords, en el orden de `TipoRecord` (RF-1).
  final  List<RecordPersonal> _records;
-/// Los cuatro récords, en el orden de `TipoRecord` (RF-1).
+/// Los cinco récords, en el orden de `TipoRecord` (RF-1).
 @override@JsonKey() List<RecordPersonal> get records {
   if (_records is EqualUnmodifiableListView) return _records;
   // ignore: implicit_dynamic_type

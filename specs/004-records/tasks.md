@@ -1,6 +1,8 @@
 # Tareas 004 — Récords personales
 Estado: listo
 
+> **Cambio del 2026-12-16 (récord de calorías):** T1 a T6 son la implementación original (4 récords, sin tests). El cambio es **T7** (plan, sección 11). Los tests de aceptación los actualiza antes QA (`/sdd-tests`).
+
 Spec: `spec.md` (aprobada) · Plan: `plan.md` (aprobado). Una tarea cada vez, en este orden.
 
 Todas las tareas comparten la **puerta**:
@@ -8,7 +10,7 @@ Todas las tareas comparten la **puerta**:
 - `dart format .` sin cambios;
 - `flutter analyze` sin errores ni avisos.
 
-No se crean tests (decisión del autor). No hay cambios en drift ni dependencias nuevas.
+T1 a T6 no crearon tests (decisión de entonces; los tests se activaron el 2026-12-15). No hay cambios en drift ni dependencias nuevas.
 
 - [x] **T1. Cálculo de récords en `domain` y formatos nuevos.** — RF-1 a RF-6, RF-10, RF-11, RC-3
   - `TipoRecord` y `RecordPersonal` (freezed) en `lib/domain/models/record_personal.dart`.
@@ -81,3 +83,20 @@ No se crean tests (decisión del autor). No hay cambios en drift ni dependencias
     - ejecutas los pasos 1 a 11 del recorrido del plan y confirmas el resultado esperado;
     - la base de datos original se ha restaurado;
     - pasa la puerta.
+
+- [x] **T7. Récord de calorías (de 4 a 5 récords).** — RF-1 a RF-6, RF-10, RF-11, RNF de formato e icono, RC-3 (plan, sección 11)
+  - Tests primero: `test/domain/records_calculator_test.dart` (nuevo) con, como mínimo:
+    - `calcularRecords` devuelve 5 récords en el orden de `TipoRecord` y el de calorías es la sesión con más kcal;
+    - empate de calorías → la más antigua; todas con 0 kcal → récord con sesión (no null);
+    - `recordsBatidos` cuenta `calorias` solo si es estrictamente mayor, en su posición (tras `distancia`); 0 kcal nunca bate.
+  - Código:
+    - `TipoRecord.calorias` entre `distancia` y `velocidadMax` (`record_personal.dart`);
+    - `_valor`/`_valorDe`/`recordsBatidos` con `calorias` (`records_calculator.dart`);
+    - `RecordsScreen`: `'Más calorías'`, `Icons.bolt_rounded`, valor `(formatearEntero(sesion.calorias), 'kcal')`;
+    - inicio: nombre `'calorías'` en el mensaje del aviso;
+    - comentarios "cuatro" → "cinco" en esos archivos.
+  - Hecho cuando:
+    - los tests de la tarea y **todos** los de `test/acceptance/004-records/` están en verde, y `flutter test` completo también;
+    - `domain/` sigue importando solo `dart:` y `freezed_annotation`;
+    - pasa la puerta (`dart format .` sin cambios, `flutter analyze` sin avisos nuevos).
+  - El recorrido manual (plan, §11.7) lo hace el autor al final.
