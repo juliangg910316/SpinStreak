@@ -1,5 +1,6 @@
-/// Tests de widget de los accesos de `HomeScreen` (spec 009, T6): los cuatro
-/// accesos caben en 360 dp de ancho y "Evolución" abre su pantalla.
+/// Tests de widget de los accesos de `HomeScreen` (specs 009 y 008, T6): los cinco
+/// accesos caben en 360 dp de ancho y "Evolución" y "Exportar copia" abren su
+/// pantalla.
 library;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,14 +42,18 @@ void main() {
         theme: AppTheme.light,
         onGenerateRoute: (settings) => MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => settings.name == RouteNames.evolution
-              ? const Scaffold(body: Text('Pantalla evolución'))
-              : BlocProvider(
-                  create: (_) =>
-                      HomeCubit(sessionRepository: _Repo(), now: DateTime.now)
-                        ..cargar(),
-                  child: const HomeScreen(),
-                ),
+          builder: (_) => switch (settings.name) {
+            RouteNames.evolution => const Scaffold(
+              body: Text('Pantalla evolución'),
+            ),
+            RouteNames.backup => const Scaffold(body: Text('Pantalla copia')),
+            _ => BlocProvider(
+              create: (_) =>
+                  HomeCubit(sessionRepository: _Repo(), now: DateTime.now)
+                    ..cargar(),
+              child: const HomeScreen(),
+            ),
+          },
         ),
       ),
     );
@@ -56,12 +61,18 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('los 4 accesos se ven en 360 dp sin desbordamiento', (
+  testWidgets('los 5 accesos se ven en 360 dp sin desbordamiento', (
     tester,
   ) async {
     await montar(tester);
 
-    for (final acceso in ['Historial', 'Calendario', 'Récords', 'Evolución']) {
+    for (final acceso in [
+      'Historial',
+      'Calendario',
+      'Récords',
+      'Evolución',
+      'Exportar copia',
+    ]) {
       final finder = find.text(acceso);
       expect(finder, findsOneWidget, reason: acceso);
       final caja = tester.getRect(finder);
@@ -69,6 +80,7 @@ void main() {
       expect(caja.right, lessThanOrEqualTo(360), reason: acceso);
     }
     expect(find.byIcon(Icons.insights_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.download_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -81,5 +93,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pantalla evolución'), findsOneWidget);
+  });
+
+  testWidgets('"Exportar copia" abre la pantalla de copia', (tester) async {
+    await montar(tester);
+
+    await tester.ensureVisible(find.text('Exportar copia'));
+    await tester.pump();
+    await tester.tap(find.text('Exportar copia'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pantalla copia'), findsOneWidget);
   });
 }

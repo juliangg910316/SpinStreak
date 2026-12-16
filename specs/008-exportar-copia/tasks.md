@@ -28,7 +28,7 @@ Orden y paralelismo (workers de Orca): T1 y T2 en paralelo (y con 009-T1/T3); T3
   - Tests: `test/ui/backup/widgets/backup_screen_test.dart`: número de sesiones, explicaciones, botones desactivados sin sesiones, aviso de error, cerrar sin aviso.
   - Hecho cuando: tests de la tarea y CA-1 a CA-7 de aceptación en verde.
 
-- [ ] **T6. Acceso "Exportar copia" en el inicio.** Navegación
+- [x] **T6. Acceso "Exportar copia" en el inicio.** Navegación
   - Archivos: `lib/ui/home/widgets/home_screen.dart` (segunda fila de la cuadrícula de 009-T6, tras "Evolución").
   - Tests: en el test de widget del inicio: los 5 accesos visibles en 360 dp sin desbordamiento; "Exportar copia" abre su pantalla.
   - Hecho cuando: tests de la tarea, CA-13 y **todos** los de `test/acceptance/008-exportar-copia/` en verde; `flutter analyze` sin errores ni avisos en todo el proyecto.

@@ -4,7 +4,7 @@
 ///
 /// Solo pinta el estado de [HomeCubit]; el `BlocProvider` lo crea el router.
 /// Desde aquí se registra una sesión y se abren el historial (spec 001) y el
-/// calendario (spec 003), los récords (spec 004) y la evolución (spec 009). La
+/// calendario (spec 003), los récords (spec 004) y la evolución (spec 009) y la copia de seguridad (spec 008). La
 /// racha se recarga al volver de otra pantalla y al volver la app al primer
 /// plano (RF-6, RF-13).
 library;
@@ -188,6 +188,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     icono: Icons.insights_rounded,
                     etiqueta: 'Evolución',
                     onTap: () => _abrir(RouteNames.evolution),
+                  ),
+                  _Acceso(
+                    icono: Icons.download_rounded,
+                    etiqueta: 'Exportar copia',
+                    onTap: () => _abrir(RouteNames.backup),
                   ),
                 ],
               ),
