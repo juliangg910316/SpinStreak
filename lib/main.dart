@@ -2,11 +2,10 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'config/dependencies.dart';
 import 'routing/app_router.dart';
@@ -43,6 +42,11 @@ void _registrarLicenciasFuentes() {
 class SpinStreakApp extends StatelessWidget {
   const SpinStreakApp({super.key});
 
+  /// RC-3: idioma de la app y de los textos propios de Material y Cupertino.
+  static const locale = Locale('es');
+  static const supportedLocales = [Locale('es')];
+  static const localizationsDelegates = GlobalMaterialLocalizations.delegates;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -56,9 +60,9 @@ class SpinStreakApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       // RC-3: también los textos propios de Flutter (menú Cortar/Copiar/
       // Pegar, tooltips como "Atrás") en español.
-      locale: const Locale('es'),
-      supportedLocales: const [Locale('es')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: locale,
+      supportedLocales: supportedLocales,
+      localizationsDelegates: localizationsDelegates,
       initialRoute: RouteNames.home,
       onGenerateRoute: AppRouter.onGenerateRoute,
     );

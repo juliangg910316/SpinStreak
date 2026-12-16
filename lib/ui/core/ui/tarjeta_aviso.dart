@@ -4,7 +4,7 @@
 /// datos. Sin [fondo] ni [colorIcono] es la tarjeta neutra.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../themes/dimens.dart';
 

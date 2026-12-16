@@ -6,8 +6,8 @@
 /// RF-29 a RF-31): sin el acento de la racha.
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/record_personal.dart';
 import '../../../domain/models/session.dart';

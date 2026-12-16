@@ -6,8 +6,8 @@
 /// RF-28b): cambian los estilos, no el orden ni el comportamiento.
 library;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/calendar_month.dart';
 import '../../../domain/models/mes_calendario.dart';

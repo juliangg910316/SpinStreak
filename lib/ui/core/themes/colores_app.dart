@@ -5,7 +5,7 @@
 /// modelo ni un estado: `copyWith` y `lerp` los exige `ThemeExtension`.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 @immutable
 class ColoresApp extends ThemeExtension<ColoresApp> {

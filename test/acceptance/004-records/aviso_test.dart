@@ -2,7 +2,7 @@
 /// una sesión desde el inicio (CA-19 a CA-23, CA-25 y CA-30).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spin_streak/data/repositories/session_repository.dart';
 import 'package:spin_streak/domain/models/session.dart';
