@@ -18,7 +18,7 @@ Orden y paralelismo (workers de Orca): T1 y T3 en paralelo; T2 tras T1; T4 tras 
   - Tests: `test/utils/formatters_test.dart` (crear o ampliar): `'0,00 km'`, `'15,25 km'`, `'1.234,50 km'`, `'0 sesiones'`, `'1 sesión'`, `'1.250 sesiones'`.
   - Hecho cuando: tests de la tarea en verde.
 
-- [ ] **T4. `EvolutionState` y `EvolutionCubit`.** RF-1 (tipo inicial), RF-8, RF-9, RF-10
+- [x] **T4. `EvolutionState` y `EvolutionCubit`.** RF-1 (tipo inicial), RF-8, RF-9, RF-10
   - Archivos: `lib/ui/evolution/view_model/evolution_state.dart` (+ `build_runner`), `evolution_cubit.dart`.
   - Tests: `test/ui/evolution/view_model/evolution_cubit_test.dart` con drift en memoria y un fake que falla: ready con semanas y meses, sinSesiones, error, `cambiarTipo`.
   - Hecho cuando: tests de la tarea en verde.
