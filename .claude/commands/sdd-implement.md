@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 Si specs/$0/spec.md no está "aprobada" o specs/$0/tasks.md no está en "Estado: listo", para y avísame.
 
+Si esta sesión es el PM (`claude --agent pm`), no implementes: lanza el subagente `dev` con la
+herramienta Agent pasándole solo `specs/$0/` y la tarea `$1`, y muéstrame su informe. Lo que sigue
+es para una sesión normal que implementa ella misma.
+
 Implementa SOLO la tarea $1 de specs/$0/tasks.md, siguiendo specs/$0/plan.md,
 docs/constitution.md, AGENTS.md y la skill sdd.
 

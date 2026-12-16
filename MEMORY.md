@@ -15,7 +15,7 @@
   - **003 hecha** (2026-12-15): §11 del plan y CA-1 a CA-33 revisados por el autor (aclarado el formato de la hora en CA-18, CA-21 y CA-23); 35 tests en `test/acceptance/003-calendario/`, en verde; validada sin fallos y recorrido manual confirmado.
   - La hora de las filas es `H:mm` (`8:00`, sin cero): en "Interfaces para los tests" dar un ejemplo con hora de una cifra.
   - Siguiente: tests de pantalla de la 002 y después la Fase 2.
-  - En sesiones normales el hook bloquea cualquier comando Bash cuyo texto mencione `test/acceptance/` (también scripts que solo editan `MEMORY.md`): usar Edit para esos textos y `dart format .` sin ruta; `flutter test test/acceptance/NNN/` sí está permitido.
+- Agentes (2026-12-15, antes de la Fase 2): PM como agente de sesión (`claude --agent pm`, Opus; no escribe en `lib/` ni `test/`) y `dev` como subagente (Sonnet; sin herramienta Agent, así no puede pedirle cambios a QA). Solo el PM actualiza `MEMORY.md`, para evitar conflictos entre ramas en paralelo (pasó con 003 y 004). El hook ya no bloquea comandos que solo mencionan `test/acceptance/`: bloquea los que escriben ahí.
 - Android (2026-12-15): Gradle 9.5.0, AGP 9.3.1 y Kotlin 2.4.20; `android/build/` ignorada en Git.
 - `flutter analyze` da avisos `deprecated_member_use` del SDK (Flutter 3.50: `material.dart`/`cupertino.dart`); quitarlos exige `material_ui`/`cupertino_ui` (dependencia nueva: preguntar). Git: la spec 006 tiene commit (4 commits desde `9a3283d`, 2026-10-19).
 
