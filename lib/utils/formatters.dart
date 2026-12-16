@@ -43,3 +43,11 @@ String formatearDias(int dias) =>
 
 /// "610 kcal".
 String formatearKcal(int kcal) => '${NumberFormat('#,##0').format(kcal)} kcal';
+
+/// "1.234,50 km": total de kilómetros, siempre con 2 decimales.
+String formatearKmTotal(double km) =>
+    '${NumberFormat('#,##0.00').format(km)} km';
+
+/// "1 sesión", "0 sesiones", "1.250 sesiones" (singular solo con 1).
+String formatearSesiones(int n) =>
+    n == 1 ? '1 sesión' : '${formatearEntero(n)} sesiones';

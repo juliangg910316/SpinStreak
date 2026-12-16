@@ -13,7 +13,7 @@ Orden y paralelismo (workers de Orca): T1 y T3 en paralelo; T2 tras T1; T4 tras 
   - Tests: en `test/domain/evolution_calculator_test.dart`: "Esta semana", "Semana pasada", mismo mes, cruce de mes y de año, "Este mes", "Noviembre 2026", las 12 abreviaturas.
   - Hecho cuando: tests de la tarea en verde.
 
-- [ ] **T3. Formateadores `formatearKmTotal` y `formatearSesiones`.** RNF de formatos (009) y RF-1 (008)
+- [x] **T3. Formateadores `formatearKmTotal` y `formatearSesiones`.** RNF de formatos (009) y RF-1 (008)
   - Archivos: `lib/utils/formatters.dart`.
   - Tests: `test/utils/formatters_test.dart` (crear o ampliar): `'0,00 km'`, `'15,25 km'`, `'1.234,50 km'`, `'0 sesiones'`, `'1 sesión'`, `'1.250 sesiones'`.
   - Hecho cuando: tests de la tarea en verde.
