@@ -23,7 +23,7 @@ Orden y paralelismo (workers de Orca): T1 y T2 en paralelo (y con 009-T1/T3); T3
   - Tests: `test/ui/backup/view_model/backup_cubit_test.dart` con drift en memoria y un `BackupRepository` falso: ready/numSesiones, error de carga, exportar CSV y JSON (nombre y contenido), cerrado sin aviso, errores con aviso, doble llamada ignorada, sesiones intactas.
   - Hecho cuando: tests de la tarea en verde.
 
-- [ ] **T5. `BackupScreen`, ruta y DI.** RF-1 a RF-3, RF-5, RF-6
+- [x] **T5. `BackupScreen`, ruta y DI.** RF-1 a RF-3, RF-5, RF-6
   - Archivos: `lib/ui/backup/widgets/backup_screen.dart`, `lib/routing/route_names.dart`, `lib/routing/app_router.dart`, `lib/config/dependencies.dart`.
   - Tests: `test/ui/backup/widgets/backup_screen_test.dart`: número de sesiones, explicaciones, botones desactivados sin sesiones, aviso de error, cerrar sin aviso.
   - Hecho cuando: tests de la tarea y CA-1 a CA-7 de aceptación en verde.

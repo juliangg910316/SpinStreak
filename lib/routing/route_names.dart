@@ -20,4 +20,7 @@ abstract final class RouteNames {
 
   /// Evolución semanal y mensual.
   static const evolution = '/evolution';
+
+  /// Exportar copia de seguridad (CSV o JSON).
+  static const backup = '/backup';
 }
