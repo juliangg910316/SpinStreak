@@ -13,7 +13,7 @@ Orden y paralelismo (workers de Orca): T1 y T2 en paralelo (y con 009-T1/T3); T3
   - Tests: `test/domain/backup_export_test.dart`: BOM, cabecera, `\r\n`, decimales (`10`, `10,5`, `12,34`, `1234,5`), opcionales vacíos, escapado de `;`, comillas y saltos de línea, emojis, orden por fecha e id.
   - Hecho cuando: tests de la tarea y CA-8, CA-9, CA-10 (y la parte CSV de CA-12) de aceptación en verde.
 
-- [ ] **T3. `generarJson`.** RF-10
+- [x] **T3. `generarJson`.** RF-10
   - Archivos: `lib/domain/backup_export.dart`.
   - Tests: en `test/domain/backup_export_test.dart`: claves y tipos, `null` en opcionales, desfase calculado con `timeZoneOffset` (incluido `+00:00`), orden.
   - Hecho cuando: tests de la tarea y CA-11 y CA-12 de aceptación en verde.
