@@ -11,6 +11,7 @@ import '../data/repositories/session_repository.dart';
 import '../data/services/database/app_database.dart';
 import '../domain/models/session.dart';
 import '../ui/calendar/view_model/calendar_cubit.dart';
+import '../ui/evolution/view_model/evolution_cubit.dart';
 import '../ui/history/view_model/history_cubit.dart';
 import '../ui/home/view_model/home_cubit.dart';
 import '../ui/records/view_model/records_cubit.dart';
@@ -35,6 +36,9 @@ void setupDependencies() {
     )
     ..registerFactory<RecordsCubit>(
       () => RecordsCubit(sessionRepository: getIt()),
+    )
+    ..registerFactory<EvolutionCubit>(
+      () => EvolutionCubit(sessionRepository: getIt()),
     )
     // Formulario: `param1` es la sesión a editar, o null para una nueva.
     ..registerFactoryParam<SessionFormCubit, Session?, void>(
