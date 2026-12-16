@@ -5,6 +5,8 @@
 /// por id (orden de registro).
 library;
 
+import 'dart:convert';
+
 import 'models/formato_copia.dart';
 import 'models/session.dart';
 
@@ -40,6 +42,41 @@ String generarCsv(List<Session> sesiones) {
     salida.write('${campos.join(';')}\r\n');
   }
   return salida.toString();
+}
+
+/// JSON legible con la identificación de la copia y las sesiones ordenadas.
+/// Las fechas van en ISO 8601 local con desfase horario.
+String generarJson(List<Session> sesiones, {required DateTime exportado}) {
+  final mapa = <String, Object?>{
+    'app': 'Rueda Viva',
+    'formato': 1,
+    'exportado': _iso(exportado),
+    'sesiones': [
+      for (final s in _ordenar(sesiones))
+        <String, Object?>{
+          'fecha': _iso(s.fecha),
+          'dia': _fecha(s.dia, '-'),
+          'tiempoSegundos': s.tiempo.inSeconds,
+          'distanciaKm': s.distancia,
+          'calorias': s.calorias,
+          'odometroKm': s.odometro,
+          'velocidadMaxKmh': s.velocidadMax,
+          'pulsoMax': s.pulsoMax,
+          'nota': s.nota,
+        },
+    ],
+  };
+  return const JsonEncoder.withIndent('  ').convert(mapa);
+}
+
+/// `yyyy-MM-ddTHH:mm:ss` más el desfase de la fecha (`+hh:mm`, `+00:00` si 0).
+String _iso(DateTime d) {
+  final offset = d.timeZoneOffset;
+  final signo = offset.isNegative ? '-' : '+';
+  final minutos = offset.inMinutes.abs();
+  final desfase = '$signo${_dos(minutos ~/ 60)}:${_dos(minutos % 60)}';
+  return '${_fecha(d, '-')}T${_dos(d.hour)}:${_dos(d.minute)}:'
+      '${_dos(d.second)}$desfase';
 }
 
 List<Session> _ordenar(List<Session> sesiones) {

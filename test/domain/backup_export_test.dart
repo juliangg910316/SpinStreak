@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spin_streak/domain/backup_export.dart';
 import 'package:spin_streak/domain/models/formato_copia.dart';
@@ -115,6 +117,94 @@ void main() {
       ]);
       expect(filas[3].endsWith(';a'), isTrue);
       expect(filas[4].endsWith(';b'), isTrue);
+    });
+  });
+
+  group('generarJson', () {
+    Map<String, Object?> leer(List<Session> sesiones, DateTime exportado) {
+      return jsonDecode(generarJson(sesiones, exportado: exportado))
+          as Map<String, Object?>;
+    }
+
+    String desfase(DateTime d) {
+      final o = d.timeZoneOffset;
+      final signo = o.isNegative ? '-' : '+';
+      final m = o.inMinutes.abs();
+      final hh = (m ~/ 60).toString().padLeft(2, '0');
+      final mm = (m % 60).toString().padLeft(2, '0');
+      return '$signo$hh:$mm';
+    }
+
+    test('cabecera, claves y tipos', () {
+      final hoy = DateTime(2026, 12, 16, 18, 30);
+      final json = leer([
+        _sesion(
+          tiempo: const Duration(hours: 1, minutes: 5, seconds: 20),
+          distancia: 12.34,
+          calorias: 1200,
+          odometro: 1234.5,
+          velocidadMax: 32,
+          pulsoMax: 160,
+          nota: 'Dijo "uf"; duro',
+        ),
+      ], hoy);
+      expect(json['app'], 'Rueda Viva');
+      expect(json['formato'], 1);
+      expect(json['exportado'], '2026-12-16T18:30:00${desfase(hoy)}');
+      final s =
+          (json['sesiones']! as List<Object?>).single as Map<String, Object?>;
+      expect(
+        s['fecha'],
+        '2026-07-10T08:05:00${desfase(DateTime(2026, 7, 10, 8, 5))}',
+      );
+      expect(s['dia'], '2026-07-10');
+      expect(s['tiempoSegundos'], 3920);
+      expect(s['distanciaKm'], 12.34);
+      expect(s['calorias'], 1200);
+      expect(s['odometroKm'], 1234.5);
+      expect(s['velocidadMaxKmh'], 32);
+      expect(s['pulsoMax'], 160);
+      expect(s['nota'], 'Dijo "uf"; duro');
+    });
+
+    test('opcionales a null y distancia entera', () {
+      final json = leer([_sesion()], DateTime(2026, 12, 16, 18, 30));
+      final s =
+          (json['sesiones']! as List<Object?>).single as Map<String, Object?>;
+      expect(s.containsKey('velocidadMaxKmh'), isTrue);
+      expect(s['velocidadMaxKmh'], isNull);
+      expect(s['pulsoMax'], isNull);
+      expect(s['nota'], isNull);
+      expect(s['distanciaKm'], 10);
+    });
+
+    test('desfase +00:00 con fechas UTC', () {
+      final utc = DateTime.utc(2026, 12, 16, 18, 30);
+      final json = leer([_sesion(fecha: utc)], utc);
+      expect(json['exportado'], '2026-12-16T18:30:00+00:00');
+      final s =
+          (json['sesiones']! as List<Object?>).single as Map<String, Object?>;
+      expect(s['fecha'], '2026-12-16T18:30:00+00:00');
+    });
+
+    test('ordena por fecha y, si coincide, por id', () {
+      final json = leer([
+        _sesion(id: 3, fecha: DateTime(2026, 7, 11, 9)),
+        _sesion(id: 2, fecha: DateTime(2026, 7, 10, 18)),
+        _sesion(id: 1, fecha: DateTime(2026, 7, 10, 10)),
+      ], DateTime(2026, 12, 16));
+      final lista = (json['sesiones']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect(lista.map((s) => (s['fecha']! as String).substring(0, 16)), [
+        '2026-07-10T10:00',
+        '2026-07-10T18:00',
+        '2026-07-11T09:00',
+      ]);
+    });
+
+    test('lista vacía', () {
+      final json = leer([], DateTime(2026, 12, 16));
+      expect(json['sesiones'], isEmpty);
     });
   });
 }
