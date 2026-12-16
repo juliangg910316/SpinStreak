@@ -62,3 +62,61 @@ List<TotalesPeriodo> calcularEvolucion(
   }
   return periodos;
 }
+
+const _abreviaturas = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+const _nombres = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+/// Título legible del periodo: 'Esta semana', 'Semana pasada', '7–13 dic 2026',
+/// '28 dic – 3 ene 2027', 'Este mes' o 'Noviembre 2026'. El guion es `–`
+/// (U+2013). Las listas de meses son fijas para no depender de `intl`.
+String tituloPeriodo(
+  TotalesPeriodo periodo, {
+  required TipoPeriodo tipo,
+  required DateTime hoy,
+}) {
+  final diaHoy = DateTime(hoy.year, hoy.month, hoy.day);
+  final actual = _inicioDe(diaHoy, tipo);
+  final inicio = periodo.inicio;
+  final fin = periodo.fin;
+  switch (tipo) {
+    case TipoPeriodo.semana:
+      if (inicio == actual) return 'Esta semana';
+      if (inicio == _anterior(actual, tipo)) return 'Semana pasada';
+      final ai = _abreviaturas[inicio.month - 1];
+      final af = _abreviaturas[fin.month - 1];
+      if (inicio.month == fin.month) {
+        return '${inicio.day}–${fin.day} $af ${fin.year}';
+      }
+      return '${inicio.day} $ai – ${fin.day} $af ${fin.year}';
+    case TipoPeriodo.mes:
+      if (inicio == actual) return 'Este mes';
+      return '${_nombres[inicio.month - 1]} ${inicio.year}';
+  }
+}

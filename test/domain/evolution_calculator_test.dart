@@ -26,6 +26,7 @@ Session _sesion(
 }
 
 void main() {
+  _titulos();
   // Miércoles 16 de diciembre de 2026.
   final hoy = DateTime(2026, 12, 16, 18, 30);
 
@@ -125,5 +126,118 @@ void main() {
       DateTime(2027, 1, 1),
       DateTime(2026, 12, 1),
     ]);
+  });
+}
+
+/// Tests de `tituloPeriodo` (spec 009, tarea T2).
+void _titulos() {
+  // Miércoles 16 de diciembre de 2026.
+  final hoy = DateTime(2026, 12, 16, 18, 30);
+
+  TotalesPeriodo periodo(DateTime inicio, DateTime fin) => TotalesPeriodo(
+    inicio: inicio,
+    fin: fin,
+    distancia: 0,
+    tiempo: Duration.zero,
+    calorias: 0,
+    sesiones: 0,
+    dias: 0,
+  );
+
+  String semana(DateTime i, DateTime f, [DateTime? h]) =>
+      tituloPeriodo(periodo(i, f), tipo: TipoPeriodo.semana, hoy: h ?? hoy);
+  String mes(int a, int m, [DateTime? h]) => tituloPeriodo(
+    periodo(DateTime(a, m, 1), DateTime(a, m + 1, 0)),
+    tipo: TipoPeriodo.mes,
+    hoy: h ?? hoy,
+  );
+
+  group('tituloPeriodo', () {
+    test('semana actual y pasada', () {
+      expect(
+        semana(DateTime(2026, 12, 14), DateTime(2026, 12, 20)),
+        'Esta semana',
+      );
+      expect(
+        semana(DateTime(2026, 12, 7), DateTime(2026, 12, 13)),
+        'Semana pasada',
+      );
+    });
+
+    test('semana dentro del mismo mes', () {
+      expect(
+        semana(DateTime(2026, 11, 23), DateTime(2026, 11, 29)),
+        '23–29 nov 2026',
+      );
+      expect(
+        semana(DateTime(2026, 11, 16), DateTime(2026, 11, 22)),
+        '16–22 nov 2026',
+      );
+    });
+
+    test('semana que cruza mes y año', () {
+      expect(
+        semana(DateTime(2026, 10, 26), DateTime(2026, 11, 1)),
+        '26 oct – 1 nov 2026',
+      );
+      expect(
+        semana(
+          DateTime(2026, 12, 28),
+          DateTime(2027, 1, 3),
+          DateTime(2027, 2, 1),
+        ),
+        '28 dic – 3 ene 2027',
+      );
+    });
+
+    test('mes actual y mes con nombre', () {
+      expect(mes(2026, 12), 'Este mes');
+      expect(mes(2026, 11), 'Noviembre 2026');
+    });
+
+    test('las 12 abreviaturas', () {
+      const abr = [
+        'ene',
+        'feb',
+        'mar',
+        'abr',
+        'may',
+        'jun',
+        'jul',
+        'ago',
+        'sep',
+        'oct',
+        'nov',
+        'dic',
+      ];
+      final h = DateTime(2030, 1, 1);
+      for (var m = 1; m <= 12; m++) {
+        expect(
+          semana(DateTime(2026, m, 10), DateTime(2026, m, 16), h),
+          '10–16 ${abr[m - 1]} 2026',
+        );
+      }
+    });
+
+    test('los 12 nombres de mes', () {
+      const nombres = [
+        'Enero',
+        'Febrero',
+        'Marzo',
+        'Abril',
+        'Mayo',
+        'Junio',
+        'Julio',
+        'Agosto',
+        'Septiembre',
+        'Octubre',
+        'Noviembre',
+        'Diciembre',
+      ];
+      final h = DateTime(2030, 1, 1);
+      for (var m = 1; m <= 12; m++) {
+        expect(mes(2026, m, h), '${nombres[m - 1]} 2026');
+      }
+    });
   });
 }

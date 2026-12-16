@@ -8,7 +8,7 @@ Orden y paralelismo (workers de Orca): T1 y T3 en paralelo; T2 tras T1; T4 tras 
   - Tests: `test/domain/evolution_calculator_test.dart`: sin sesiones, solo hoy, huecos con ceros, semana que cruza año, varias sesiones el mismo día, sesión del 25 oct 2026 a las 0:30 (cambio de hora), semanas y meses.
   - Hecho cuando: los tests de la tarea y CA-1 a CA-6 de `test/acceptance/009-evolucion/` (cálculo) en verde.
 
-- [ ] **T2. `tituloPeriodo`.** RF-4
+- [x] **T2. `tituloPeriodo`.** RF-4
   - Archivos: `lib/domain/evolution_calculator.dart`.
   - Tests: en `test/domain/evolution_calculator_test.dart`: "Esta semana", "Semana pasada", mismo mes, cruce de mes y de año, "Este mes", "Noviembre 2026", las 12 abreviaturas.
   - Hecho cuando: tests de la tarea en verde.
