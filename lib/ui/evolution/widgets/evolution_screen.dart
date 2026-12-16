@@ -52,7 +52,7 @@ class _Contenido extends StatelessWidget {
       TipoPeriodo.semana => state.semanas,
       TipoPeriodo.mes => state.meses,
     };
-    final hoy = state.hoy ?? DateTime.now();
+    final hoy = state.hoy!;
     return Column(
       children: [
         Padding(

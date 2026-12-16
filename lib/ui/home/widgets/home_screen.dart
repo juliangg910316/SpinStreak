@@ -4,7 +4,8 @@
 ///
 /// Solo pinta el estado de [HomeCubit]; el `BlocProvider` lo crea el router.
 /// Desde aquí se registra una sesión y se abren el historial (spec 001) y el
-/// calendario (spec 003), los récords (spec 004) y la evolución (spec 009) y la copia de seguridad (spec 008). La
+/// calendario (spec 003), los récords (spec 004), la evolución (spec 009) y
+/// la copia de seguridad (spec 008). La
 /// racha se recarga al volver de otra pantalla y al volver la app al primer
 /// plano (RF-6, RF-13).
 library;
@@ -230,7 +231,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Abre una pantalla secundaria (historial, calendario, récords o evolución) y, al volver,
+  /// Abre una pantalla secundaria (historial, calendario, récords, evolución o copia de
+  /// seguridad) y, al volver,
   /// recarga la racha (pudo editarse o borrarse alguna sesión).
   Future<void> _abrir(String ruta) async {
     final cubit = context.read<HomeCubit>();
@@ -450,7 +452,6 @@ class _Contador extends StatelessWidget {
   }
 }
 
-/// Acceso a una pantalla secundaria bajo "Explorar" (spec 005, RF-9).
 /// Accesos en filas de 3 columnas (spec 009, Navegación): la última fila se
 /// completa con huecos para que todos midan lo mismo.
 class _CuadriculaAccesos extends StatelessWidget {
@@ -482,6 +483,7 @@ class _CuadriculaAccesos extends StatelessWidget {
   }
 }
 
+/// Acceso a una pantalla secundaria bajo "Explorar" (spec 005, RF-9).
 class _Acceso extends StatelessWidget {
   const _Acceso({
     required this.icono,

@@ -63,7 +63,7 @@ Cabecera exacta: `Fecha;Hora;Tiempo;Distancia (km);Calorías (kcal);Odómetro (k
 }
 iso(d) = 'yyyy-MM-ddTHH:mm:ss' local + desfase de d.timeZoneOffset como '+hh:mm' / '-hh:mm' ('+00:00' si es 0)
 ```
-Con `jsonEncode` de `dart:convert` y `JsonEncoder.withIndent('  ')` (legible). Los `double` enteros salen como `10.0`; al leerlo, `10.0 == 10` (la spec pide "número").
+Con `jsonEncode` de `dart:convert` y `JsonEncoder.withIndent('  ')` (legible). Los `double` sin parte decimal se escriben como enteros (`10`, no `10.0`), como piden los casos límite de la spec; `10.5` y `10.25` tal cual (corregido tras la validación: `jsonEncode` escribe `10.0`, así que se convierte antes el valor: `x == x.truncateToDouble() ? x.toInt() : x`).
 
 ## 5. Interfaz
 ### Estado y Cubit (`BackupCubit`)

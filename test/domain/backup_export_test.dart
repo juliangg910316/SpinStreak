@@ -135,6 +135,17 @@ void main() {
       return '$signo$hh:$mm';
     }
 
+    test('distancia y odómetro sin decimales se escriben sin ".0"', () {
+      final texto = generarJson([
+        _sesion(distancia: 10, odometro: 100),
+        _sesion(id: 2, distancia: 10.5, odometro: 100.25),
+      ], exportado: DateTime(2026, 12, 16));
+      expect(texto, contains('"distanciaKm": 10,'));
+      expect(texto, contains('"odometroKm": 100,'));
+      expect(texto, contains('"distanciaKm": 10.5,'));
+      expect(texto, contains('"odometroKm": 100.25,'));
+    });
+
     test('cabecera, claves y tipos', () {
       final hoy = DateTime(2026, 12, 16, 18, 30);
       final json = leer([

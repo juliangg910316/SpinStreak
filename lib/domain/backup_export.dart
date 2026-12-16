@@ -57,9 +57,9 @@ String generarJson(List<Session> sesiones, {required DateTime exportado}) {
           'fecha': _iso(s.fecha),
           'dia': _fecha(s.dia, '-'),
           'tiempoSegundos': s.tiempo.inSeconds,
-          'distanciaKm': s.distancia,
+          'distanciaKm': _numero(s.distancia),
           'calorias': s.calorias,
-          'odometroKm': s.odometro,
+          'odometroKm': _numero(s.odometro),
           'velocidadMaxKmh': s.velocidadMax,
           'pulsoMax': s.pulsoMax,
           'nota': s.nota,
@@ -68,6 +68,9 @@ String generarJson(List<Session> sesiones, {required DateTime exportado}) {
   };
   return const JsonEncoder.withIndent('  ').convert(mapa);
 }
+
+/// Entero si no tiene decimales (`10`, no `10.0`); si no, el valor tal cual.
+num _numero(double d) => d == d.truncateToDouble() ? d.toInt() : d;
 
 /// `yyyy-MM-ddTHH:mm:ss` más el desfase de la fecha (`+hh:mm`, `+00:00` si 0).
 String _iso(DateTime d) {
