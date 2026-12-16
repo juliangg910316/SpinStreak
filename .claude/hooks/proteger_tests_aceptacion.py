@@ -8,7 +8,9 @@ lanzada a mano, de la variable de entorno SDD_ROL:
   (test/acceptance/NNN-nombre/), solo con Write/Edit (no escribe desde la terminal) y no lee lib/.
 - Validador (subagente `validador` o SDD_ROL=validador): no escribe nada.
 - PM (agente de sesión `pm`, con claude --agent pm, o SDD_ROL=pm): no escribe en lib/ ni en test/.
-- Dev (subagente `dev`) y cualquier otro (sesión normal): no escribe en test/acceptance/.
+- Dev (subagente `dev`) y cualquier otro (sesión normal, worker de Orca): no escribe en test/acceptance/.
+- Solo el PM lanza al subagente `qa-aceptacion` (herramienta Agent/Task): así ni un Dev ni un worker
+  de Orca pueden pedirle a QA que cambie un test.
 
 Edit/Write/MultiEdit/NotebookEdit y Read/Grep/Glob se comprueban por ruta. En Bash la comprobación
 es aproximada (patrones de escritura o lectura); la revisión del validador cubre el resto.
@@ -26,6 +28,7 @@ ROLES_VALIDADOR = {'validador'}
 ROLES_PM = {'pm'}
 
 ESCRITURA = ('Edit', 'Write', 'MultiEdit', 'NotebookEdit')
+LANZAR_AGENTE = ('Agent', 'Task')
 LECTURA = ('Read', 'Grep', 'Glob')
 ESCRITURA_BASH = re.compile(
     r'(>|\btee\b|\brm\b|\bmv\b|\bcp\b|\btouch\b|\bmkdir\b|\bsed\s+-i|\bperl\s+-[a-z]*i|'
@@ -127,6 +130,15 @@ def main() -> None:
     entrada = datos.get('tool_input') or {}
     raiz = os.environ.get('CLAUDE_PROJECT_DIR') or datos.get('cwd') or os.getcwd()
     rol = rol_actual(datos)
+
+    if herramienta in LANZAR_AGENTE:
+        tipo = (entrada.get('subagent_type') or '').strip().lower()
+        if tipo in ROLES_QA and rol != 'pm':
+            bloquear(
+                'Bloqueado: solo el PM (claude --agent pm) lanza al subagente qa-aceptacion. '
+                'Si un test de aceptación te parece incorrecto, devuélvelo como pregunta al PM.'
+            )
+        return
 
     if herramienta in ESCRITURA:
         ruta = entrada.get('file_path') or entrada.get('notebook_path') or ''

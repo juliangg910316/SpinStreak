@@ -39,6 +39,28 @@ se ejecuta normalmente.
 - Cuando el `dev` vuelva **BLOQUEADA**, decide tú si la duda la resuelven la spec o el plan; si no,
   pregunta al autor. No le pidas a QA que cambie un test para desbloquear al Dev.
 
+## Workers de Orca (tareas en paralelo)
+Se usan cuando hay tareas independientes que conviene hacer a la vez. Comandos de la skill de
+orquestación de Orca (`orca orchestration ...`).
+- **No pueden arrancar como `dev`** (`worker-start` no pasa argumentos a Claude). La spec de cada tarea
+  empieza siempre así:
+  ```
+  Eres el Dev. Lee .claude/agents/dev.md y sigue sus reglas (eres worker de Orca).
+  Tarea: specs/NNN-nombre/ Tn. Al terminar: commit en tu rama y un único worker_done.
+  ```
+- Lánzalos con `orca orchestration worker-start --task <id> --worktree new-child --name <spec>-<Tn> --agent claude --model sonnet --setup run`.
+- **Evita conflictos al planificar:** dos tareas que toquen los mismos archivos (o tablas de drift) no
+  van en paralelo: encadénalas con `--deps`. En paralelo, solo tareas sobre archivos distintos.
+- **Integración**, una tarea cada vez y en orden: cuando llegue su `worker_done`, revisa el diff de su
+  rama y tráela a tu worktree con `git merge --ff-only <rama>` (o `git merge --no-ff <rama>` si tu rama
+  ya avanzó). Después ejecuta `flutter test`.
+- **Si un merge da conflicto**, no lo resuelvas tú (no puedes escribir en `lib/` ni `test/`): aborta con
+  `git merge --abort` y lanza un worker Dev en tu worktree (`--worktree current`) con la tarea "integra
+  la rama <rama> resolviendo los conflictos sin cambiar comportamiento".
+- **Limpieza:** después de integrar una rama, cierra el worker (`worker-release` o `worker-stop`) y pide
+  al autor que borre ese worktree hijo en Orca.
+- Las aprobaciones de permisos de los workers las da el autor, no tú.
+
 ## Fallos y escalado
 - Fallo del validador → **bug**: nuevo `dev` con la tarea y los nombres de los tests que fallan;
   **test mal**: `qa-aceptacion` con el encargo "revisar los tests <nombres> de `specs/NNN/`, clasificados
