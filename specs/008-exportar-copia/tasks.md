@@ -3,7 +3,7 @@ Estado: listo
 
 Orden y paralelismo (workers de Orca): T1 y T2 en paralelo (y con 009-T1/T3); T3 tras T2; T4 tras T1, T3 y 009-T3; T5 tras T4 y 009-T5; T6 tras T5 y 009-T6. Archivos compartidos con la spec 009: `lib/utils/formatters.dart` (la 008 solo usa `formatearSesiones`, de 009-T3), rutas y DI (T5) e inicio (T6).
 
-- [ ] **T1. Dependencia `share_plus`, `ShareService` y `BackupRepository`.** RF-4, RF-5, RF-6
+- [x] **T1. Dependencia `share_plus`, `ShareService` y `BackupRepository`.** RF-4, RF-5, RF-6
   - Archivos: `pubspec.yaml`/`pubspec.lock` (`share_plus: ^13.3.1`), `lib/data/services/share/share_service.dart`, `lib/data/repositories/backup_repository.dart`.
   - Tests: `test/data/repositories/backup_repository_test.dart` con un `ShareService` falso: compartido → `Ok(true)`, cerrado → `Ok(false)`, excepción → `Error`.
   - Hecho cuando: tests de la tarea en verde y `flutter build apk --debug` compila (el plugin se integra en Android).
